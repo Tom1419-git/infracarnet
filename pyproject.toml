@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "infracarnet"
 description = "Une mémoire d'infra pour les IA : fiches, journal et tâches, en fichiers texte."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { file = "LICENSE" }
+license = "MIT"
 dynamic = ["version"]
 classifiers = ["Operating System :: POSIX", "Natural Language :: French"]
 
@@ -15,10 +15,10 @@ classifiers = ["Operating System :: POSIX", "Natural Language :: French"]
 infracarnet = "infracarnet.cli:lancer"
 
 [tool.setuptools]
-packages = ["infracarnet"]
+packages = ["infracarnet", "infracarnet.static", "infracarnet.exemple", "infracarnet.exemple.fiches", "infracarnet.exemple.journal"]
 
 [tool.setuptools.dynamic]
 version = { attr = "infracarnet.__version__" }
 
 [tool.setuptools.package-data]
-infracarnet = ["static/*", "exemple/*", "exemple/*/*"]
+"*" = ["*.md", "*.json", "*.html", "*.js", "*.css", "*.svg"]
