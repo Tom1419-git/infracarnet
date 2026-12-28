@@ -125,7 +125,7 @@ class Masque(unittest.TestCase):
             self.assertIn("[masqué]", masquer(t), t)
 
     def test_laisse_lisible(self):
-        for t in ("Mot de passe : voir le coffre", "Le mot de passe est dans `/etc/app/secret`", "Adresse 192.0.2.10, port 8080",
+        for t in ("Mot de passe : voir le coffre", "Mot de passe :\nligne99 suivante", "Le mot de passe est dans `/etc/app/secret`", "Adresse 192.0.2.10, port 8080",
                   "Version 1.2.3 du 2026-03-01", "docker compose up -d", "Changer le mot de passe de photos.example.org"):
             self.assertEqual(masquer(t), t)
 

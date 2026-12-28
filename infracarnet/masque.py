@@ -23,7 +23,7 @@ _SSH = re.compile(r"\b(ssh-(?:ed25519|rsa)) [A-Za-z0-9+/=]{20,}")
 _LONG = re.compile(r"(?<![A-Za-z0-9+/_=-])[A-Za-z0-9+_-]{36,}={0,2}(?![A-Za-z0-9+/_=-])")
 _PARLE = re.compile(r"(?i)mots? de passe|\bmdp\b|password|passphrase|\bPIN\b|jeton|\btoken|\bsecret|cl[ée]s? (?:api|d.api)")
 _CITE = re.compile(r"`([^`\n]{4,80})`|«\s*([^»\n]{4,60}?)\s*»|\"([^\"\n]{4,60})\"|\*\*([^*\n]{4,60})\*\*")
-_APRES = re.compile(r"(?i)\b(?:mots? de passe|mdp|password|passphrase|code PIN|PIN)\b[^.\n:=]{0,40}[:=]\s*[`*«\"]*\s*([^\s`*«»\",;()]{4,})")
+_APRES = re.compile(r"(?i)\b(?:mots? de passe|mdp|password|passphrase|code PIN|PIN)\b[^.\n:=]{0,40}[:=][ \t]*[`*«\"]*[ \t]*([^\s`*«»\",;()]{4,})")
 
 
 def _chemin_ou_adresse(v):
