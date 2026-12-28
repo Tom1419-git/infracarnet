@@ -1,8 +1,10 @@
+import ast
 import contextlib
 import http.client
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -14,7 +16,8 @@ from unittest import mock
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
 
-from infracarnet import cli, coeur, lectures, mcp, web  # noqa: E402
+from infracarnet import cli, coeur, langue, lectures, mcp, web  # noqa: E402
+from infracarnet.anglais import EN  # noqa: E402
 from infracarnet.masque import masquer  # noqa: E402
 
 FICHE = "---\nnom: Essai\nip: 192.0.2.1\nliens: essai > autre\n---\n\nDu texte accentué.\n"
@@ -30,6 +33,10 @@ class Base(unittest.TestCase):
         self.addCleanup(p.stop)
         for k in [k for k in os.environ if k.startswith("INFRACARNET_")]:
             del os.environ[k]
+        for k in ("LC_ALL", "LC_MESSAGES", "LANG"):
+            os.environ.pop(k, None)
+        langue.choisir("fr")
+        self.addCleanup(langue.choisir, "fr")
         self.c = coeur.Carnet(self.d).creer("Labo", "Alex")
 
     def cli(self, *a, entree=""):
@@ -63,17 +70,25 @@ class Coeur(Base):
             self.c.creer()
 
     def test_exemple(self):
-        c = coeur.Carnet(self.d.parent / "ex").creer(exemple=True)
-        connues = {f["id"] for f in c.fiches()}
-        for f in c.fiches():
-            self.assertTrue(not f.get("parent") or f["parent"] in connues)
-            self.assertLessEqual({x for p in f["liens"] for x in p}, connues)
-        for e in c.journal()["entrees"]:
-            self.assertLessEqual(set(e["fiches"]), connues)
-        for p in coeur.EXEMPLE.rglob("*"):
-            if p.is_file():
-                t = p.read_text(encoding="utf-8")
-                self.assertEqual(masquer(t), t, p.name)
+        comptes = []
+        for x in langue.LANGUES:
+            with langue.parler(x):
+                c = coeur.Carnet(self.d.parent / x).creer(exemple=True)
+            self.assertEqual(c.langue(), x)
+            connues = {f["id"] for f in c.fiches()}
+            for f in c.fiches():
+                self.assertTrue(f["nom"] != f["id"] and f["resume"] and f["icone"], f["id"])
+                self.assertTrue(not f.get("parent") or f["parent"] in connues)
+                self.assertLessEqual({x for p in f["liens"] for x in p}, connues)
+            for e in c.journal()["entrees"]:
+                self.assertLessEqual(set(e["fiches"]), connues)
+            self.assertLessEqual({t["fiche"] for t in c.taches()}, connues)
+            comptes.append((len(connues), sum(len(f["liens"]) for f in c.fiches()), c.journal()["total"], [(t["no"], t["etat"], t["qui"], t["prio"]) for t in c.taches()]))
+            for p in coeur.EXEMPLES[x].rglob("*"):
+                if p.is_file():
+                    t = p.read_text(encoding="utf-8")
+                    self.assertEqual(masquer(t), t, p.name)
+        self.assertEqual(*comptes)
 
     def test_identifiants_refuses(self):
         for i in ("../x", "/etc/x", "A", "", "a/b", "a\n"):
@@ -118,11 +133,73 @@ class Coeur(Base):
             self.assertNotIn(s, tout)
 
 
+class Langues(Base):
+    def test_tout_est_traduit(self):
+        """Chaque texte marqué a sa traduction, avec les mêmes {trous}, et aucune traduction ne traîne."""
+        textes = set()
+        for p in (RACINE / "infracarnet").glob("*.py"):
+            for n in ast.walk(ast.parse(p.read_text(encoding="utf-8"))):
+                if p.name != "langue.py" and isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ("T", "N") and isinstance(n.args[0], ast.Constant):
+                    textes.add(n.args[0].value)
+        app = (web.STATIQUE / "app.js").read_text(encoding="utf-8")
+        page = {json.loads(x) for x in re.findall(r'\bT\(("(?:[^"\\]|\\.)*")', app)}
+        self.assertNotIn("T(`", app)
+        brut = (web.STATIQUE / "en.js").read_text(encoding="utf-8")
+        en_page = json.loads(re.sub(r",\s*}$", "}", brut[brut.index("{"):brut.rindex("}") + 1]))
+        for attendus, en in ((textes, EN), (page, en_page)):
+            self.assertEqual(attendus, set(en))
+            for fr, x in en.items():
+                self.assertEqual(sorted(re.findall(r"(?<!{){\w+}", fr)), sorted(re.findall(r"(?<!{){\w+}", x)), fr)
+
+    def test_commande_anglaise(self):
+        self.d = self.d.parent / "en"
+        out, _ = self.cli("--language", "en", "init", "--name", "Alex")
+        self.assertIn("Notebook created", out)
+        self.cli("write-sheet", "box", entree=self.cli("template")[0])
+        self.cli("task", "Buy", "a disk", "--who", "ai", "--prio", "high", "--sheet", "box")
+        self.assertIn("Task 1: In progress", self.cli("state", "1", "doing")[0])
+        self.assertIn("Noted", self.cli("note", "Moved", "--sheets", "box", "--undo", "move back", entree="ok")[0])
+        ctx, _ = self.cli("context")
+        for x in ("# Context: My homelab", "## Rules", "box: My server, 192.0.2.10. One sentence", "In progress (high), AI: Buy a disk"):
+            self.assertIn(x, ctx)
+        self.assertIn("Unknown sheet", self.cli("sheet", "nope")[1])
+        # Les données ne changent pas de forme : la même tâche, relue en français.
+        t = json.loads((self.d / "taches.json").read_text(encoding="utf-8"))[0]
+        self.assertEqual((t["etat"], t["qui"], t["prio"]), ("encours", "ia", "haute"))
+        self.assertIn("En cours (haute), IA : Buy a disk", self.cli("--langue", "fr", "taches")[0])
+
+    def test_choix_de_la_langue(self):
+        os.environ["LANG"] = "en_US.UTF-8"
+        self.assertIn("# Contexte", self.cli("contexte")[0])  # le carnet passe avant le terminal
+        self.assertIn("Notebook language", self.cli("langue", "en")[0])
+        self.assertIn("## Rules", self.cli("contexte")[0])
+        (self.d / "regles.md").write_text("Mes règles", encoding="utf-8")
+        self.assertIn("regles.md", self.cli("langue", "fr")[0])
+        self.assertIn("Mes règles", self.cli("contexte")[0])
+        os.environ["INFRACARNET_LANGUE"] = "en"
+        self.assertIn("# Context:", self.cli("contexte")[0])
+        self.assertIn("INFRACARNET_LANGUE", self.cli("langue", "fr")[1])
+        (self.d / "config.json").write_text('{"titre": "Vieux"}', encoding="utf-8")
+        del os.environ["INFRACARNET_LANGUE"]
+        self.assertEqual(self.c.langue(), "fr")  # carnet d'avant la version 0.2
+        for v, x in (("fr_CH.UTF-8", "fr"), ("de_DE.UTF-8", "en"), ("C.UTF-8", None), ("", None)):
+            os.environ["LANG"] = v
+            self.assertEqual(langue.du_systeme(), x, v)
+
+    def test_mcp_anglais(self):
+        with langue.parler("en"):
+            r = mcp.traiter(self.c, {"id": 1, "method": "tools/list"})["result"]["tools"]
+            self.assertFalse(re.search("[éèàçê]", json.dumps(r, ensure_ascii=False)))
+            self.assertIn("Unknown sheet", str(mcp.traiter(self.c, {"id": 1, "method": "tools/call", "params": {"name": "fiche", "arguments": {"id": "x"}}})))
+
+
 class Masque(unittest.TestCase):
     def test_masque(self):
         for t in ("ghp_" + "a1B2" * 9, "https://moi:motsecret@exemple.org", "mdp : `Azerty12!`", "PIN : 4821", "API_KEY=abcd1234efgh", "INFRACARNET_MOT_DE_PASSE=Abcdef1234",
                   "-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----", "0123456789abcdef" * 2):
             self.assertIn("[masqué]", masquer(t), t)
+        with langue.parler("en"):
+            self.assertEqual(masquer(masquer("The API key is `Abcdef123!`")), "The API key is `[hidden]`")
 
     def test_laisse_lisible(self):
         for t in ("Mot de passe : voir le coffre", "Mot de passe :\nligne99 suivante", "Le mot de passe est dans `/etc/app/secret`", "Adresse 192.0.2.10, port 8080",
@@ -207,11 +284,11 @@ class Web(Base):
         threading.Thread(target=self.serveur.serve_forever, daemon=True).start()
         self.addCleanup(self.serveur.server_close)
         self.addCleanup(self.serveur.shutdown)
-        self.cookie = ""
+        self.cookie, self.langue = "", ""
 
     def req(self, chemin, corps=None, entete=True):
         h = http.client.HTTPConnection("127.0.0.1", self.serveur.server_port, timeout=10)
-        t = {"Cookie": self.cookie, **({"X-Infracarnet": "1"} if entete else {})}
+        t = {"Cookie": self.cookie, "Accept-Language": self.langue, **({"X-Infracarnet": "1"} if entete else {})}
         h.request("GET" if corps is None else "POST", chemin, None if corps is None else json.dumps(corps), t)
         r = h.getresponse()
         brut = r.read()
@@ -269,6 +346,15 @@ class Web(Base):
         codes = [self.req("/api/connexion", {"mot_de_passe": self.mdp})[0] for _ in range(11)]
         # Le code faux du début compte déjà pour un essai.
         self.assertEqual(codes, [401] * 9 + [429] * 2)
+
+    def test_langue_de_la_page(self):
+        self.entrer()
+        self.assertEqual(self.req("/api/resume")[1]["etats"]["afaire"], "À faire")
+        for self.langue in ("en-GB,en;q=0.9,fr;q=0.8", "de-DE,de;q=0.9,en;q=0.8"):
+            self.assertEqual(self.req("/api/resume")[1]["etats"]["afaire"], "To do")
+            self.assertEqual(self.req("/api/note?id=x")[1]["erreur"], "Unknown note.")
+        # La vue de l'IA garde la langue du carnet : c'est ce que l'IA lit vraiment.
+        self.assertIn("# Contexte : Labo", self.req("/api/contexte")[1]["texte"])
 
     def test_code_limite(self):
         codes = [self.req("/api/premier", {"code": "x", "mot_de_passe": self.mdp})[0] for _ in range(11)]

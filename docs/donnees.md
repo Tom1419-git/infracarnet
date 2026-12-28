@@ -10,7 +10,7 @@
 | `fiches/<id>.md` | une machine, un service ou un sujet |
 | `journal/<id>.md` | une note par travail fait |
 | `taches.json` | les tâches |
-| `config.json` | le titre et votre prénom |
+| `config.json` | le titre, votre prénom et la langue |
 | `lectures.json` | les lectures autorisées |
 
 Le dossier est `~/.infracarnet`, ou celui de la variable `INFRACARNET_DIR`. Tout se modifie aussi à la main. Si `git` est installé, chaque changement fait par Infracarnet est gardé dans un historique local : `git -C ~/.infracarnet log`.
@@ -48,6 +48,7 @@ Avec Docker, ils sont dans `.env`. Dans le terminal, ce sont des variables d'env
 
 | Réglage | Effet |
 |---|---|
+| `INFRACARNET_LANGUE` | `fr` ou `en`, [langue du carnet](#langue) |
 | `INFRACARNET_TITRE`, `INFRACARNET_NOM` | nom de votre infra et votre prénom, au premier démarrage seulement ; ensuite dans `config.json` |
 | `INFRACARNET_EXEMPLE=oui` | remplit un carnet neuf avec une infra inventée |
 | `INFRACARNET_MOT_DE_PASSE` | fixe le mot de passe de la page ; vide, vous le choisissez dans la page |
@@ -56,6 +57,17 @@ Avec Docker, ils sont dans `.env`. Dans le terminal, ce sont des variables d'env
 | `INFRACARNET_HTTPS=oui` | à mettre si un proxy sert la page en HTTPS |
 
 `INFRACARNET_ECOUTE` et `INFRACARNET_EXEMPLE` ne servent qu'avec Docker. Dans le terminal : `infracarnet web --adresse` et `infracarnet init --exemple`.
+
+## Langue
+
+Deux réglages, séparés exprès :
+
+- **La page web** suit la langue de votre navigateur : le français, ou l'anglais pour les autres langues. Les boutons **Français** et **English** changent ce choix, gardé dans ce navigateur.
+- **Le carnet** a sa langue pour l'IA, le MCP et le terminal. Elle se choisit à la création, puis avec `infracarnet langue fr` ou `infracarnet langue en`. Avec Docker, changez `INFRACARNET_LANGUE` dans `.env`, puis `docker compose up -d`.
+
+`infracarnet langue` traduit aussi les règles par défaut de `regles.md`, si vous ne les avez pas modifiées. Vos règles, vos fiches et vos notes ne changent jamais. Pour une seule commande : `infracarnet --langue en contexte`.
+
+Chaque commande a un nom dans les deux langues, `infracarnet fiche` ou `infracarnet sheet`, et les fiches acceptent les deux séries de champs, `nom:` ou `name:`. Les deux marchent toujours.
 
 ## Icônes
 

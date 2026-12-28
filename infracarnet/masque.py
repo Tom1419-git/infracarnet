@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import re
 
-MASQUE = "[masqué]"
+from .langue import T
+
 _CLE = r"[A-Za-z0-9_.-]*(?:token|secret|passw(?:or)?d|passwd|passphrase|mots?[_-]de[_-]passe|mdp|pwd|api[_-]?key|apikey|webhook|private[_-]?key|auth[_-]?key|credential|jwt)[A-Za-z0-9_-]*"
 _AFFECT = re.compile(r"""(?i)(["'`]?\b%s["'`]?\s*[=:]\s*["'`]?)([A-Za-z0-9+/_\-.!@#%%^&*~=]{8,})""" % _CLE)
 _MOTIFS = [re.compile(x) for x in (
@@ -21,9 +22,13 @@ _MOTIFS = [re.compile(x) for x in (
 )]
 _SSH = re.compile(r"\b(ssh-(?:ed25519|rsa)) [A-Za-z0-9+/=]{20,}")
 _LONG = re.compile(r"(?<![A-Za-z0-9+/_=-])[A-Za-z0-9+_-]{36,}={0,2}(?![A-Za-z0-9+/_=-])")
-_PARLE = re.compile(r"(?i)mots? de passe|\bmdp\b|password|passphrase|\bPIN\b|jeton|\btoken|\bsecret|cl[ée]s? (?:api|d.api)")
+_PARLE = re.compile(r"(?i)mots? de passe|\bmdp\b|password|passphrase|\bPIN\b|jeton|\btoken|\bsecret|cl[ée]s? (?:api|d.api)|\bapi keys?")
 _CITE = re.compile(r"`([^`\n]{4,80})`|«\s*([^»\n]{4,60}?)\s*»|\"([^\"\n]{4,60})\"|\*\*([^*\n]{4,60})\*\*")
 _APRES = re.compile(r"(?i)\b(?:mots? de passe|mdp|password|passphrase|code PIN|PIN)\b[^.\n:=]{0,40}[:=][ \t]*[`*«\"]*[ \t]*([^\s`*«»\",;()]{4,})")
+
+
+def _masque():
+    return T("[masqué]")
 
 
 def _chemin_ou_adresse(v):
@@ -57,28 +62,28 @@ def _apres(m):
     v = m.group(1).rstrip(".")
     if _chemin_ou_adresse(v) or not re.search(r"[\d!@#%&?$^+]", v):
         return m.group(0)
-    return m.group(0)[:m.start(1) - m.start(0)] + MASQUE + m.group(1)[len(v):]
+    return m.group(0)[:m.start(1) - m.start(0)] + _masque() + m.group(1)[len(v):]
 
 
 def _affect(m):
     v = m.group(2)
     if v.startswith(("/", "http", "os.")) or re.fullmatch(r"[a-z_.-]+|[A-Z_]+", v):
         return m.group(0)
-    return m.group(1) + MASQUE
+    return m.group(1) + _masque()
 
 
 def _long(m):
     v = m.group(0)
-    return MASQUE if all(sum(f(c) for c in v) >= 4 for f in (str.isdigit, str.isupper, str.islower)) else v
+    return _masque() if all(sum(f(c) for c in v) >= 4 for f in (str.isdigit, str.isupper, str.islower)) else v
 
 
 def masquer(txt):
-    txt = str(txt or "")
+    txt, m = str(txt or ""), _masque()
     for v in sorted(_cites(txt), key=len, reverse=True):
-        txt = txt.replace(v, MASQUE)
+        txt = txt.replace(v, m)
     for motif in _MOTIFS:
-        txt = motif.sub(MASQUE, txt)
-    txt = _SSH.sub(r"\1 " + MASQUE, txt)
+        txt = motif.sub(m, txt)
+    txt = _SSH.sub(r"\1 " + m, txt)
     txt = _APRES.sub(_apres, txt)
     txt = _AFFECT.sub(_affect, txt)
     return _LONG.sub(_long, txt)

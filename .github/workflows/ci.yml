@@ -27,6 +27,8 @@ jobs:
           cd "$RUNNER_TEMP"
           infracarnet --dossier exemple init --exemple
           infracarnet --dossier exemple contexte
+          infracarnet --folder example --language en init --example
+          infracarnet --folder example context | grep "## Machines and services"
           python -c "from infracarnet import web; assert all((web.STATIQUE / f).is_file() for f, _ in web.PAGES.values())"
   secrets:
     runs-on: ubuntu-latest
@@ -98,3 +100,11 @@ jobs:
           docker compose exec -T infracarnet tar xz -C /donnees < carnet.tgz
           docker compose exec -T infracarnet infracarnet contexte < /dev/null | grep "Premier essai"
           docker compose exec -T infracarnet infracarnet note "Après restauration" < /dev/null
+      - name: En anglais, comme dans le README anglais
+        run: |
+          docker compose down -v
+          sed 's/LANGUE=fr/LANGUE=en/; s/EXEMPLE=non/EXEMPLE=yes/' .env.example > .env
+          docker compose up -d --wait
+          docker compose logs | grep -q "One-time code"
+          docker compose exec -T infracarnet infracarnet context < /dev/null | grep "Example homelab"
+          curl -fsS http://127.0.0.1:8765/en.js | grep -q "Open the notebook"

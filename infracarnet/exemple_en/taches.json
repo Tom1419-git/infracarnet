@@ -1,0 +1,11 @@
+[
+ {"no":1,"titre":"Sort out the fixed addresses","note":"","etat":"fait","qui":"moi","fiche":"gateway","prio":"","cree":"2026-02-18 09:00","maj":"2026-02-18 09:00","fini":"2026-02-18 09:00"},
+ {"no":2,"titre":"Set up a copy away from home","note":"","etat":"fait","qui":"ia","fiche":"vault","prio":"","cree":"2026-02-27 09:00","maj":"2026-02-27 09:00","fini":"2026-02-27 09:00"},
+ {"no":3,"titre":"Delete the old wiki after June 2","note":"","etat":"afaire","qui":"moi","fiche":"old-wiki","prio":"","cree":"2026-03-02 09:00","maj":"2026-03-02 09:00"},
+ {"no":4,"titre":"Try restoring the photos","note":"","etat":"fait","qui":"ia","fiche":"photos","prio":"","cree":"2026-03-14 09:00","maj":"2026-03-14 09:00","fini":"2026-03-14 09:00"},
+ {"no":5,"titre":"Check access to Recipes from outside","note":"Needs a phone that is not on the Wi-Fi.","etat":"attente","qui":"ia","fiche":"recipes","prio":"","cree":"2026-03-09 09:00","maj":"2026-03-09 09:00"},
+ {"no":6,"titre":"Buy a spare disk for the NAS","note":"Same size as the other two.","etat":"afaire","qui":"moi","fiche":"attic","prio":"haute","cree":"2026-03-12 09:00","maj":"2026-03-12 09:00"},
+ {"no":7,"titre":"Clean up old Docker images","note":"Keep the previous version of each service.","etat":"afaire","qui":"ia","fiche":"linden","prio":"","cree":"2026-03-13 09:00","maj":"2026-03-13 09:00"},
+ {"no":8,"titre":"Adjust the output volume in the living room","note":"","etat":"afaire","qui":"moi","fiche":"music","prio":"","cree":"2026-03-15 09:00","maj":"2026-03-15 09:00"},
+ {"no":9,"titre":"Find out why the automatic renewal failed","note":"The current certificate is valid until June 14.","etat":"encours","qui":"ia","fiche":"club","prio":"haute","cree":"2026-03-16 09:00","maj":"2026-03-16 09:00"}
+]

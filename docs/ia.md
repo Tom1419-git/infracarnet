@@ -36,6 +36,8 @@ Pour une IA qui doit lire sans rien écrire : `"args": ["mcp", "--lecture-seule"
 
 Avec Docker : `"command": "docker"` et `"args": ["compose", "-f", "/chemin/vers/infracarnet/compose.yaml", "exec", "-T", "infracarnet", "infracarnet", "mcp"]`.
 
+Les descriptions données à l'IA sont dans la langue du carnet. Les noms des outils ne changent pas, pour que vos permissions restent valables.
+
 Si le carnet est sur une autre machine : `"command": "ssh"` et `"args": ["ma-machine", "infracarnet", "mcp"]`. En cas de `command not found`, donnez le chemin complet de `infracarnet` sur cette machine.
 
 ## Une IA sans intégration

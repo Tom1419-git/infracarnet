@@ -14,26 +14,26 @@ An AI that helps you with your server starts from scratch at every session: it a
 Everything stays with you, in plain text files. No database, no account, nothing sent to the Internet.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/apercu-sombre.png">
-  <img src="docs/apercu-clair.png" alt="The home page on a computer and on a phone: open tasks, services stopped on purpose and latest work" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview-dark.png">
+  <img src="docs/preview-light.png" alt="The home page on a computer and on a phone: open tasks, services stopped on purpose and latest work" width="100%">
 </picture>
 
-<sub>Every screenshot shows the example homelab, entirely invented. The page and the commands are in French; this guide translates what you need.</sub>
+<sub>Every screenshot shows the example homelab, entirely invented. The page and the commands exist in English and in French.</sub>
 
 ## What is inside
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="docs/vue-fiche.png" alt="The sheet of a machine, with its address, services and backup" width="100%"><br><b>Sheets (fiches)</b><br>One per machine or service: what it is for, how to reach it, what to know.</td>
-    <td width="50%" valign="top"><img src="docs/vue-carte.png" alt="The map: machines linked by cables" width="100%"><br><b>A map (carte)</b><br>Cables between what depends on what. You can keep a single machine.</td>
+    <td width="50%" valign="top"><img src="docs/view-sheet.png" alt="The sheet of a machine, with its address, services and backup" width="100%"><br><b>Sheets</b><br>One per machine or service: what it is for, how to reach it, what to know.</td>
+    <td width="50%" valign="top"><img src="docs/view-map.png" alt="The map: machines linked by cables" width="100%"><br><b>A map</b><br>Cables between what depends on what. You can keep a single machine.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="docs/vue-journal.png" alt="The journal, with one note open and how to undo it" width="100%"><br><b>A journal</b><br>What was done, what was checked, and how to undo it.</td>
-    <td width="50%" valign="top"><img src="docs/vue-taches.png" alt="The tasks, sorted by state" width="100%"><br><b>Tasks (tâches)</b><br>For you or for an AI, with their priority.</td>
+    <td width="50%" valign="top"><img src="docs/view-journal.png" alt="The journal, with one note open and how to undo it" width="100%"><br><b>A journal</b><br>What was done, what was checked, and how to undo it.</td>
+    <td width="50%" valign="top"><img src="docs/view-tasks.png" alt="The tasks, sorted by state" width="100%"><br><b>Tasks</b><br>For you or for an AI, with their priority.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="docs/vue-arret.png" alt="A sheet with the banner: stopped on purpose, do not restart" width="100%"><br><b>Wanted stops</b><br>What is off on purpose is marked, so that nobody turns it back on.</td>
-    <td width="50%" valign="top"><img src="docs/vue-ia.png" alt="The text given to the AI at the start of each session" width="100%"><br><b>The AI view</b><br>Exactly what your AI receives, to read again or copy.</td>
+    <td width="50%" valign="top"><img src="docs/view-stopped.png" alt="A sheet with the banner: stopped on purpose, do not restart" width="100%"><br><b>Wanted stops</b><br>What is off on purpose is marked, so that nobody turns it back on.</td>
+    <td width="50%" valign="top"><img src="docs/view-ai.png" alt="The text given to the AI at the start of each session" width="100%"><br><b>The AI view</b><br>Exactly what your AI receives, to read again or copy.</td>
   </tr>
 </table>
 
@@ -71,6 +71,8 @@ https://github.com/Tom1419-git/infracarnet
    - do I already have a proxy or a single sign-on to put in front;
    - which services already run and must not be touched;
    - where my backups go.
+   Set the notebook to English (INFRACARNET_LANGUE=en, or init --language en)
+   unless I ask for French.
 
 3. Sum up your plan: commands, files created, port opened, and how to undo
    everything. Wait for my approval before the first change.
@@ -100,16 +102,16 @@ You need `git` and Docker with Compose.
 ```sh
 git clone https://github.com/Tom1419-git/infracarnet.git
 cd infracarnet
-cp .env.example .env
+sed 's/LANGUE=fr/LANGUE=en/' .env.example > .env
 docker compose up -d --build
 docker compose logs
 ```
 
-1. The last command shows a **one-time code** ("code à usage unique").
-2. Open <http://localhost:8765>. You should see a closed blue notebook saying "Bienvenue" (welcome).
-3. Copy the code and choose your password ("mot de passe"), twice. The notebook opens, empty, and offers to write the first sheet.
+1. The last command shows a **one-time code**.
+2. Open <http://localhost:8765>. You should see a closed blue notebook saying "Welcome".
+3. Copy the code and choose your password, twice. The notebook opens, empty, and offers to write the first sheet.
 
-To explore with an invented homelab already filled in, set `INFRACARNET_EXEMPLE=oui` in `.env` **before** the first start. Your title and first name are set in the same place.
+To explore with an invented homelab already filled in, set `INFRACARNET_EXEMPLE=yes` in `.env` **before** the first start. Your title and first name are set in the same place.
 
 From here on, write every `infracarnet ...` command like this, from this folder: `docker compose exec -T infracarnet infracarnet ...`
 
@@ -125,7 +127,7 @@ git clone https://github.com/Tom1419-git/infracarnet.git
 cd infracarnet
 mkdir -p ~/.local/bin
 ln -s "$PWD/bin/infracarnet" ~/.local/bin/infracarnet
-infracarnet init --titre "My homelab" --nom "Your first name"
+infracarnet init --language en --title "My homelab" --name "Your first name"
 infracarnet web
 ```
 
@@ -134,8 +136,8 @@ The one-time code is shown in the terminal, then everything goes as above. `Ctrl
 To try the example, in a separate folder you can delete later:
 
 ```sh
-infracarnet --dossier ~/try-notebook init --exemple
-infracarnet --dossier ~/try-notebook web --port 8766
+infracarnet --folder ~/try-notebook init --language en --example
+infracarnet --folder ~/try-notebook web --port 8766
 ```
 
 </details>
@@ -146,65 +148,68 @@ infracarnet --dossier ~/try-notebook web --port 8766
 |---|---|
 | Claude Code | the summary loads by itself at the start of each session, through a hook |
 | An assistant that speaks MCP | `infracarnet mcp`, with a read-only mode |
-| Any other | **Vue de l'IA** page, **Copier** button, then paste |
+| Any other | **AI view** page, **Copy** button, then paste |
 
 The settings to copy and the **allowed reads** (let the AI check the state of a service, without giving it a free command) are in **[docs/ai.en.md](docs/ai.en.md)**.
 
 ## First steps
 
-In the page: **Baie** (rack), then **Nouvelle fiche** (new sheet). Or in the terminal:
+In the page: **Rack**, then **New sheet**. Or in the terminal:
 
 ```sh
-infracarnet modele > fiche.md          # edit it, then:
-infracarnet ecrire-fiche my-server --fichier fiche.md
-echo "Installed and checked." | infracarnet note "Notebook installed" --fiches my-server --auteur "Me"
-infracarnet tache "Try a restore" --fiche my-server
-infracarnet contexte                   # exactly what your AI will receive
+infracarnet template > sheet.md        # edit it, then:
+infracarnet write-sheet my-server --file sheet.md
+echo "Installed and checked." | infracarnet note "Notebook installed" --sheets my-server --author "Me"
+infracarnet task "Try a restore" --sheet my-server
+infracarnet context                    # exactly what your AI will receive
 ```
 
-The cables of the map come from the `liens:` line of a sheet, for example `liens: photos > storage`.
+The cables of the map come from the `links:` line of a sheet, for example `links: photos > storage`.
 
 <details>
-<summary><b>The commands and the fields of a sheet, in English</b></summary>
+<summary><b>The commands and the fields of a sheet</b></summary>
 
 #### Commands
 
 | Command | What it does |
 |---|---|
-| `contexte` | the summary given to the AI |
-| `fiches`, `fiche <id>` | list the sheets, show one sheet |
-| `modele` | print a blank sheet to copy |
-| `ecrire-fiche <id> --fichier f.md` | create or replace a sheet |
-| `chercher <words>` | search the sheets and the journal |
-| `lire <id>` | show a full journal note |
-| `note "title" --fiches a,b --auteur "..." --retour "..." --fichier f.md` | add a note (`--retour`: how to undo it) |
-| `taches`, `tache "title" --qui moi` | list tasks, add a task for you (`moi`) or for an AI (`ia`) |
-| `etat <number> <state>` | change a task: `afaire` (to do), `encours` (in progress), `attente` (waiting for you), `fait` (done) |
-| `voir` | list or run the allowed reads |
-| `web`, `mot-de-passe` | start the web page, change its password |
+| `context` | the summary given to the AI |
+| `sheets`, `sheet <id>` | list the sheets, show one sheet |
+| `template` | print a blank sheet to copy |
+| `write-sheet <id> --file f.md` | create or replace a sheet |
+| `search <words>` | search the sheets and the journal |
+| `read <id>` | show a full journal note |
+| `note "title" --sheets a,b --author "..." --undo "..." --file f.md` | add a note |
+| `tasks`, `task "title" --who ai` | list tasks, add one for an AI (`ai`) or for you (`me`) |
+| `state <number> <state>` | change a task: `todo`, `doing`, `waiting`, `done` |
+| `look` | list or run the allowed reads |
+| `web`, `password` | start the web page, change its password |
+| `language en` | language used for the AI and the terminal |
 | `mcp` | MCP server, started by an AI |
 
 #### Fields of a sheet
 
-Only `nom` is required.
+Only `name` is required.
 
 | Field | Meaning |
 |---|---|
-| `nom`, `zone`, `resume` | name, group on the page, one-sentence summary |
-| `ip`, `acces`, `ssh` | address, how to reach it, SSH access |
+| `name`, `zone`, `summary` | name, group on the page, one-sentence summary |
+| `ip`, `access`, `ssh` | address, how to reach it, SSH access |
 | `parent` | id of the sheet that hosts it |
-| `services`, `liens` | comma-separated services, links such as `my-server > backups` |
-| `sauvegarde` | where its backups go |
-| `arret` | fill in only if it is switched off on purpose |
-| `ordre` | a number, to sort the sheets |
+| `services`, `links` | comma-separated services, links such as `my-server > backups` |
+| `backup` | where its backups go |
+| `stopped` | fill in only if it is switched off on purpose |
+| `icon`, `order` | [icon](docs/data.en.md#icons), and a number to sort the sheets |
+
+The French names of the commands and fields always work too.
 
 </details>
 
 ## On a phone, light or dark
 
-<img src="docs/telephone.png" alt="Four phone screens: a sheet, the journal, the tasks and the map, light and dark" width="100%">
+<img src="docs/phone.png" alt="Four phone screens: a sheet, the journal, the tasks and the map, light and dark" width="100%">
 
-The theme follows your device.
+The theme and the language follow your device. **Français** and **English** buttons are at the bottom of the cover, or at the bottom of the home page on a phone. This choice only concerns your browser: the AI and the terminal use [the language of the notebook](docs/data.en.md#language).
 
 ## Day to day
 
@@ -212,7 +217,7 @@ The theme follows your device.
 |---|---|
 | **Back up** | `docker compose exec -T infracarnet tar cz -C /donnees . > carnet.tgz` |
 | **Update** | `git pull`, then `docker compose up -d --build` |
-| **Change the password** | `docker compose exec infracarnet infracarnet mot-de-passe` |
+| **Change the password** | `docker compose exec infracarnet infracarnet password` |
 
 Restore, go back to the previous version, every setting and the same without Docker: **[docs/data.en.md](docs/data.en.md)**.
 
@@ -223,13 +228,13 @@ Restore, go back to the previous version, every setting and the same without Doc
 | `infracarnet: command not found` | Add `export PATH="$HOME/.local/bin:$PATH"` at the end of `~/.bashrc` or `~/.zshrc`, then open a new terminal. |
 | The port is already used | Change `INFRACARNET_PORT` in `.env`, or run `infracarnet web --port 8766`. |
 | The first-start code is refused | It changes at every start: take the last one shown by `docker compose logs`. |
-| Password forgotten | Choose a new one with the `mot-de-passe` command above. |
-| You are signed out right away | `INFRACARNET_HTTPS=oui` needs a real `https` address. Without an HTTPS proxy, leave `non`. |
+| Password forgotten | Choose a new one with the `password` command above. |
+| You are signed out right away | `INFRACARNET_HTTPS=yes` needs a real `https` address. Without an HTTPS proxy, leave `no`. |
 
 ## Security
 
 - The web page asks for a password and only listens on your machine by default.
-- **Opening it from another device.** The safest way is a tunnel: `ssh -L 8765:localhost:8765 my-machine`, or a private network such as WireGuard or Tailscale. Otherwise, put an HTTPS proxy in front and set `INFRACARNET_HTTPS=oui`. Listening on `0.0.0.0` without HTTPS sends your password in clear text over the network. Do not expose the page as is on the Internet: this notebook describes your whole infrastructure.
+- **Opening it from another device.** The safest way is a tunnel: `ssh -L 8765:localhost:8765 my-machine`, or a private network such as WireGuard or Tailscale. Otherwise, put an HTTPS proxy in front and set `INFRACARNET_HTTPS=yes`. Listening on `0.0.0.0` without HTTPS sends your password in clear text over the network. Do not expose the page as is on the Internet: this notebook describes your whole infrastructure.
 - **No secrets in the notebook.** A filter hides what looks like a password, a token or a key in whatever goes through Infracarnet. It is a safety net, not a guarantee: it can miss some, and sometimes hide harmless text. A secret typed by hand into a notebook file is hidden on display, but it stays in the file and in the notebook's Git history. It knows French and English wording.
 - **The page password** is never written in clear text by Infracarnet, not even in its logs. The first-start code becomes useless once the password is chosen.
 - What your AI reads goes to its provider, like the rest of your conversation. Only write in the notebook what you would be willing to tell it.
@@ -238,7 +243,7 @@ Restore, go back to the previous version, every setting and the same without Doc
 ## Known limits
 
 - One person, one password: no multiple accounts, no built-in single sign-on.
-- Page and commands in French only.
+- Two languages: English and French. Your sheets and notes are not translated, and the file names of the notebook and the MCP tool names stay in French.
 - No native Windows: use Docker or WSL.
 - **Not tried yet:** the hook in a real Claude Code session (its command is tested), and the install text above with an assistant.
 

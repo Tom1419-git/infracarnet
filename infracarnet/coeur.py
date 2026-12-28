@@ -4,7 +4,7 @@
   fiches/<id>.md       une machine, un service ou un sujet
   journal/<id>.md      ce qui a été fait, une note par fichier
   taches.json          les tâches
-  config.json          titre du carnet et nom du propriétaire
+  config.json          titre du carnet, nom du propriétaire et langue
   lectures.json        lectures autorisées pour `infracarnet voir` (facultatif)
 """
 from __future__ import annotations
@@ -24,18 +24,21 @@ import threading
 import unicodedata
 from pathlib import Path
 
+from .langue import LANGUES, N, T, langue, lire, parler
 from .masque import masquer
 
 ID = re.compile(r"[a-z0-9][a-z0-9-]{0,90}")
-EXEMPLE = Path(__file__).parent / "exemple"
-CHAMPS = (("ip", "Adresse"), ("acces", "Accès"), ("ssh", "SSH"), ("parent", "Tourne sur"),
-          ("sauvegarde", "Sauvegarde"), ("arret", "Arrêt volontaire"))
-REGLES = """## Règles
+EXEMPLES = {"fr": Path(__file__).parent / "exemple", "en": Path(__file__).parent / "exemple_en"}
+CHAMPS = (("ip", N("Adresse")), ("acces", N("Accès")), ("ssh", N("SSH")), ("parent", N("Tourne sur")),
+          ("sauvegarde", N("Sauvegarde")), ("arret", N("Arrêt volontaire")))
+# Une fiche peut aussi être écrite avec des clés anglaises.
+CLES = {"name": "nom", "summary": "resume", "icon": "icone", "access": "acces", "links": "liens", "backup": "sauvegarde", "stopped": "arret", "order": "ordre"}
+REGLES = N("""## Règles
 - Vérifier en direct avant d'affirmer une adresse, un port ou un domaine : cette mémoire peut être en retard.
 - Lire avant de modifier, et faire une copie de sauvegarde avant tout changement.
 - Ne pas redémarrer ce qui est arrêté volontairement.
 - Aucun secret dans une note, une fiche ou une réponse : ils vont dans un gestionnaire de mots de passe.
-"""
+""")
 
 
 class Erreur(ValueError):
@@ -47,7 +50,7 @@ def trace(ou, e):
     t = e.__traceback__
     while t and t.tb_next:
         t = t.tb_next
-    print(f"infracarnet {ou} : {type(e).__name__}" + (f", {Path(t.tb_frame.f_code.co_filename).name} ligne {t.tb_lineno}" if t else ""), file=sys.stderr, flush=True)
+    print(f"infracarnet {ou} : {type(e).__name__}" + (f", {Path(t.tb_frame.f_code.co_filename).name}:{t.tb_lineno}" if t else ""), file=sys.stderr, flush=True)
 
 
 # ------------------------------------------------------------------ texte
@@ -76,8 +79,10 @@ def decouper(t):
         corps = corps.partition("\n")[2]
         for ligne in tete.split("\n"):
             if ":" in ligne:
-                k, v = ligne.split(":", 1)
-                meta[k.strip()] = v.strip()
+                k, v = (x.strip() for x in ligne.split(":", 1))
+                k = CLES.get(k, k)
+                if v or k not in meta:
+                    meta[k] = v
     return meta, corps.strip()
 
 
@@ -102,26 +107,27 @@ class Carnet:
 
     def exiger(self):
         if not self.existe():
-            raise Erreur(f"Aucun carnet dans {self.dir}. Pour en créer un : infracarnet init")
+            raise Erreur(T("Aucun carnet dans {ou}. Pour en créer un : infracarnet init", ou=self.dir))
         return self
 
     def creer(self, titre="", nom="", exemple=False):
-        """Crée un carnet vide ou rempli avec l'exemple. Ne touche jamais à un carnet existant."""
+        """Crée un carnet, dans la langue courante, vide ou rempli avec l'exemple. Ne touche jamais à un carnet existant."""
         if self.existe():
-            raise Erreur(f"Il y a déjà un carnet dans {self.dir}. Rien n'a été changé.")
+            raise Erreur(T("Il y a déjà un carnet dans {ou}. Rien n'a été changé.", ou=self.dir))
         if exemple and self.dir.is_dir() and any(self.dir.iterdir()):
-            raise Erreur(f"{self.dir} n'est pas vide : l'exemple s'installe seulement dans un dossier vide.")
+            raise Erreur(T("{ou} n'est pas vide : l'exemple s'installe seulement dans un dossier vide.", ou=self.dir))
         self.dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         if exemple:
-            for p in sorted(EXEMPLE.rglob("*")):
+            source = EXEMPLES[langue()]
+            for p in sorted(source.rglob("*")):
                 if p.is_file():
-                    self._ecrire(self.dir / p.relative_to(EXEMPLE), p.read_text(encoding="utf-8"))
+                    self._ecrire(self.dir / p.relative_to(source), p.read_text(encoding="utf-8"))
         for d in ("fiches", "journal"):
             (self.dir / d).mkdir(exist_ok=True)
         defauts = {
-            "regles.md": REGLES,
+            "regles.md": T(REGLES),
             "taches.json": "[]\n",
-            "config.json": json.dumps({"titre": une_ligne(titre, 80) or "Mon infra", "proprietaire": une_ligne(nom, 40) or "Moi"}, ensure_ascii=False, indent=2) + "\n",
+            "config.json": self._config_json({"titre": une_ligne(titre, 80) or T("Mon infra"), "proprietaire": une_ligne(nom, 40) or T("Moi"), "langue": langue()}),
             ".gitignore": ".verrou\n.acces.json\n.tmp-*\n",
         }
         for f, texte in defauts.items():
@@ -129,15 +135,44 @@ class Carnet:
                 self._ecrire(self.dir / f, texte)
         if shutil.which("git") and not (self.dir / ".git").exists():
             self._git("init", "-q")
-            self._historiser("création du carnet")
+            self._historiser(T("création du carnet"))
         return self
+
+    @staticmethod
+    def _config_json(c):
+        return json.dumps(c, ensure_ascii=False, indent=2) + "\n"
+
+    def langue(self):
+        """La langue du carnet : ce que lisent les IA et le terminal. La page web suit le choix de chaque navigateur."""
+        impose = os.environ.get("INFRACARNET_LANGUE", "").strip()
+        if impose and not lire(impose):
+            raise Erreur(T("INFRACARNET_LANGUE vaut fr ou en."))
+        # Sans réglage : un carnet créé avant la version 0.2, donc en français.
+        return lire(impose) or lire(self._json("config.json", {}).get("langue")) or "fr"
+
+    def changer_langue(self, x):
+        """Rend faux si les règles, écrites par l'utilisateur, restent à traduire par lui."""
+        if os.environ.get("INFRACARNET_LANGUE", "").strip():
+            raise Erreur(T("La langue est fixée par INFRACARNET_LANGUE : changez-la à cet endroit."))
+        defauts = []
+        for y in LANGUES:
+            with parler(y):
+                defauts.append(T(REGLES).strip())
+        with self._verrou(), parler(x):
+            self._ecrire(self.dir / "config.json", self._config_json({**self._json("config.json", {}), "langue": x}))
+            p = self.dir / "regles.md"
+            intactes = not p.exists() or p.read_text(encoding="utf-8").strip() in defauts
+            if intactes:
+                self._ecrire(p, T(REGLES))
+            self._historiser(T("langue : {x}", x=x))
+        return intactes
 
     def config(self):
         c = self._json("config.json", {})
-        return {"titre": masquer(une_ligne(c.get("titre"), 80)) or "Mon infra", "proprietaire": masquer(une_ligne(c.get("proprietaire"), 40)) or "Moi"}
+        return {"titre": masquer(une_ligne(c.get("titre"), 80)) or T("Mon infra"), "proprietaire": masquer(une_ligne(c.get("proprietaire"), 40)) or T("Moi")}
 
     def etats(self):
-        return {"afaire": "À faire", "encours": "En cours", "attente": "En attente de " + self.config()["proprietaire"], "fait": "Fait"}
+        return {"afaire": T("À faire"), "encours": T("En cours"), "attente": T("En attente de {qui}", qui=self.config()["proprietaire"]), "fait": T("Fait")}
 
     # ------------------------------------------------------------ fichiers
     def _json(self, nom, defaut):
@@ -146,9 +181,9 @@ class Carnet:
         except FileNotFoundError:
             return defaut
         except ValueError as e:
-            raise Erreur(f"{self.dir / nom} n'est pas un JSON valide ({e}). Corrigez-le avant de continuer.") from e
+            raise Erreur(T("{ou} n'est pas un JSON valide ({e}). Corrigez-le avant de continuer.", ou=self.dir / nom, e=e)) from e
         if not isinstance(v, type(defaut)):
-            raise Erreur(f"{self.dir / nom} n'a pas la forme attendue.")
+            raise Erreur(T("{ou} n'a pas la forme attendue.", ou=self.dir / nom))
         return v
 
     @staticmethod
@@ -197,7 +232,7 @@ class Carnet:
                     continue
                 try:
                     st = p.stat()
-                    cle = (st.st_mtime_ns, st.st_size, st.st_ino)
+                    cle = (st.st_mtime_ns, st.st_size, st.st_ino, langue())
                     c = self._cache.get(p)
                     if not c or c[0] != cle:
                         meta, corps = decouper(masquer(p.read_text(encoding="utf-8", errors="replace")))
@@ -227,7 +262,7 @@ class Carnet:
     def fiche(self, i):
         f = next((x for x in self.fiches() if x["id"] == i), None)
         if not f:
-            raise Erreur("Fiche inconnue. Fiches : " + (", ".join(x["id"] for x in self.fiches()) or "aucune pour l'instant"))
+            raise Erreur(T("Fiche inconnue. Fiches : {ids}", ids=", ".join(x["id"] for x in self.fiches()) or T("aucune pour l'instant")))
         return f
 
     def fiche_source(self, i):
@@ -238,20 +273,20 @@ class Carnet:
     def ecrire_fiche(self, i, texte, version=None):
         """Crée ou remplace une fiche. `version` évite d'écraser le changement de quelqu'un d'autre ("" : la fiche ne doit pas exister)."""
         if not ID.fullmatch(i or ""):
-            raise Erreur("Identifiant de fiche invalide : lettres minuscules, chiffres et tirets seulement, par exemple mon-serveur.")
+            raise Erreur(T("Identifiant de fiche invalide : lettres minuscules, chiffres et tirets seulement, par exemple mon-serveur."))
         texte = str(texte or "").replace("\r\n", "\n")
         if len(texte) > 100_000:
-            raise Erreur("Fiche trop longue.")
+            raise Erreur(T("Fiche trop longue."))
         if not texte.startswith("---\n") or not decouper(texte)[0].get("nom"):
-            raise Erreur("Une fiche commence par un en-tête entre deux lignes ---, avec au moins « nom: ». Modèle : infracarnet modele")
+            raise Erreur(T("Une fiche commence par un en-tête entre deux lignes ---, avec au moins « nom: ». Modèle : infracarnet modele"))
         with self._verrou():
             p = self.dir / "fiches" / f"{i}.md"
             if version is not None:
                 actuelle = hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else ""
                 if actuelle != version:
-                    raise Erreur("Cette fiche a changé ou existe déjà. Rechargez-la avant d'enregistrer.")
+                    raise Erreur(T("Cette fiche a changé ou existe déjà. Rechargez-la avant d'enregistrer."))
             self._ecrire(p, masquer(texte).rstrip() + "\n")
-            self._historiser("fiche : " + i)
+            self._historiser(T("fiche : {i}", i=i))
         return i
 
     # ------------------------------------------------------------- journal
@@ -277,16 +312,16 @@ class Carnet:
         for m, corps, _ in self._dossier("journal"):
             if m["id"] == i:
                 return {"titre": i, "date": "", "heure": "", "auteur": "", "retour": "", **m, "fiches": liste(m.get("fiches")), "corps": corps}
-        raise Erreur("Note inconnue.")
+        raise Erreur(T("Note inconnue."))
 
-    def noter(self, titre, corps="", fiches="", auteur="IA", retour="", quand=None):
+    def noter(self, titre, corps="", fiches="", auteur="", retour="", quand=None):
         """Ajoute une note. Rend (id, fiches ignorées parce qu'inconnues)."""
         titre = une_ligne(masquer(titre), 160)
         if not titre:
-            raise Erreur("Il faut un titre.")
+            raise Erreur(T("Il faut un titre."))
         corps = str(corps or "")
         if len(corps) > 60_000:
-            raise Erreur("Note trop longue (60 000 caractères au plus).")
+            raise Erreur(T("Note trop longue (60 000 caractères au plus)."))
         d = quand or datetime.datetime.now()
         demandees = liste(fiches)
         connues = {m["id"] for m, _, _ in self._dossier("fiches")}
@@ -295,10 +330,10 @@ class Carnet:
             i, k = base, 2
             while (self.dir / "journal" / f"{i}.md").exists():
                 i, k = f"{base}-{k}", k + 1
-            meta = {"date": f"{d:%Y-%m-%d}", "heure": f"{d:%H:%M}", "titre": titre, "auteur": une_ligne(masquer(auteur), 40),
+            meta = {"date": f"{d:%Y-%m-%d}", "heure": f"{d:%H:%M}", "titre": titre, "auteur": une_ligne(masquer(auteur), 40) or T("IA"),
                     "fiches": ", ".join(x for x in demandees if x in connues), "retour": masquer(une_ligne(retour, 900))}
             self._ecrire(self.dir / "journal" / f"{i}.md", en_md(meta, masquer(corps)))
-            self._historiser("note : " + titre)
+            self._historiser(T("note : {titre}", titre=titre))
         return i, [x for x in demandees if x not in connues]
 
     # -------------------------------------------------------------- tâches
@@ -314,11 +349,11 @@ class Carnet:
         """Crée une tâche (sans numéro) ou modifie celle du numéro donné."""
         ch = {k: v for k, v in ch.items() if v is not None}
         if "etat" in ch and ch["etat"] not in self.etats():
-            raise Erreur("État inconnu. États possibles : " + ", ".join(self.etats()))
+            raise Erreur(T("État inconnu. États possibles : {liste}", liste=", ".join(self.etats())))
         if "qui" in ch and ch["qui"] not in ("moi", "ia"):
-            raise Erreur("« qui » vaut moi ou ia.")
+            raise Erreur(T("« qui » vaut moi ou ia."))
         if "prio" in ch and ch["prio"] not in ("", "haute"):
-            raise Erreur("« prio » vaut haute, ou rien.")
+            raise Erreur(T("« prio » vaut haute, ou rien."))
         if ch.get("fiche"):
             self.fiche(ch["fiche"])
         with self._verrou():
@@ -329,12 +364,12 @@ class Carnet:
             else:
                 t = next((x for x in L if str(x["no"]) == str(no)), None)
                 if not t:
-                    raise Erreur("Tâche introuvable.")
+                    raise Erreur(T("Tâche introuvable."))
             for k in ("titre", "note", "etat", "qui", "fiche", "prio"):
                 if k in ch:
                     t[k] = masquer(une_ligne(ch[k], 160 if k == "titre" else 900))
             if not t["titre"]:
-                raise Erreur("Il faut un titre.")
+                raise Erreur(T("Il faut un titre."))
             t["maj"] = mnt
             if t["etat"] == "fait":
                 t.setdefault("fini", mnt)
@@ -342,7 +377,7 @@ class Carnet:
                 t.pop("fini", None)
             self._ecrire(self.dir / "taches.json", json.dumps(L, ensure_ascii=False, indent=1) + "\n")
             t = self._tache_masquee(t)
-            self._historiser(f"tâche {t['no']} ({t['etat']}) : {t['titre']}")
+            self._historiser(T("tâche {no} ({etat}) : {titre}", no=t["no"], etat=self.etats().get(t["etat"], t["etat"]), titre=t["titre"]))
         return t
 
     # ------------------------------------------- textes pour les IA et le terminal
@@ -356,49 +391,49 @@ class Carnet:
     def txt_taches(self, L):
         c, e = self.config(), self.etats()
         return "\n".join(
-            f"- [{t['no']}] {e.get(t.get('etat'), '?')}{' (haute)' if t.get('prio') == 'haute' else ''}, "
-            f"{'IA' if t.get('qui') == 'ia' else c['proprietaire']} : {t['titre']}"
-            + (f" ({t['fiche']})" if t.get("fiche") else "") + (f"\n      {t['note']}" if t.get("note") else "") for t in L) or "Aucune."
+            f"- [{t['no']}] {e.get(t.get('etat'), '?')}{T(' (haute)') if t.get('prio') == 'haute' else ''}, "
+            f"{T('IA') if t.get('qui') == 'ia' else c['proprietaire']}{T(' : ')}{t['titre']}"
+            + (f" ({t['fiche']})" if t.get("fiche") else "") + (f"\n      {t['note']}" if t.get("note") else "") for t in L) or T("Aucune.")
 
     @staticmethod
     def txt_entrees(L):
-        return "\n".join(f"- {e['date']} {e['heure']} {e['titre']} [{', '.join(e['fiches'])}]\n      id {e['id']}" for e in L) or "Rien."
+        return "\n".join(f"- {e['date']} {e['heure']} {e['titre']} [{', '.join(e['fiches'])}]\n      id {e['id']}" for e in L) or T("Rien.")
 
     def txt_fiche(self, i):
         f = self.fiche(i)
         t = [f"# {f['nom']} ({i})"] + ([f["resume"]] if f.get("resume") else [])
-        t += [f"- {n} : {f[k]}" for k, n in CHAMPS if f.get(k)]
+        t += ["- " + T(n) + T(" : ") + f[k] for k, n in CHAMPS if f.get(k)]
         if f["services"]:
-            t.append("- Services : " + ", ".join(f["services"]))
+            t.append(T("- Services : {liste}", liste=", ".join(f["services"])))
         if f["liens"]:
-            t.append("- Liens : " + ", ".join(f"{a} vers {b}" for a, b in f["liens"]))
+            t.append(T("- Liens : {liste}", liste=", ".join(T("{a} vers {b}", a=a, b=b) for a, b in f["liens"])))
         if f["corps"]:
             t += ["", f["corps"]]
         ouvertes = [x for x in self.taches(True) if x.get("fiche") == i]
         if ouvertes:
-            t += ["", "## Tâches", self.txt_taches(ouvertes)]
-        return masquer("\n".join(t + ["", "## Derniers travaux", self.txt_entrees(self.journal(fiche=i, n=8)["entrees"])]))
+            t += ["", T("## Tâches"), self.txt_taches(ouvertes)]
+        return masquer("\n".join(t + ["", T("## Derniers travaux"), self.txt_entrees(self.journal(fiche=i, n=8)["entrees"])]))
 
     def txt_entree(self, i):
         e = self.entree(i)
         return masquer(f"# {e['titre']}\n{e['date']} {e['heure']}, {e['auteur']} [{', '.join(e['fiches'])}]\n\n{e['corps']}"
-                       + (f"\n\nRetour arrière : {e['retour']}" if e["retour"] else ""))
+                       + ("\n\n" + T("Retour arrière : {texte}", texte=e["retour"]) if e["retour"] else ""))
 
     def txt_chercher(self, q):
         mots = simple(q).split()
         if not mots:
-            raise Erreur("Il faut au moins un mot à chercher.")
+            raise Erreur(T("Il faut au moins un mot à chercher."))
         j = self.journal(q=q, n=15)
         ok = [m["id"] for m, _, plein in self._dossier("fiches") if all(x in plein for x in mots)]
-        t = ["Fiches : " + (", ".join(ok) or "aucune"), f"Journal : {j['total']} note(s)"]
+        t = [T("Fiches : {liste}", liste=", ".join(ok) or T("aucune")), T("Journal : {n} note(s)", n=j["total"])]
         t += [f"- {e['date']} {e['titre']}\n      id {e['id']}\n      {e['extrait']}" for e in j["entrees"]]
         return masquer("\n".join(t))
 
     def txt_contexte(self):
         r = self.dir / "regles.md"
-        out = ["# Contexte : " + self.config()["titre"], r.read_text(encoding="utf-8").strip() if r.exists() else "", "", "## Machines et services"]
-        out += [f"- {f['id']} : {f['nom']}{', ' + f['ip'] if f.get('ip') else ''}. {f.get('resume', '')}".rstrip()
-                + (" ARRÊT VOLONTAIRE, ne pas redémarrer." if f.get("arret") else "") for f in self.fiches()] or ["Aucune fiche."]
-        out += ["", "## Tâches ouvertes", self.txt_taches(self.taches(True)), "", "## Derniers travaux", self.txt_entrees(self.journal(n=8)["entrees"]),
-                "", "Suite : `infracarnet fiche <id>`, `infracarnet chercher <mots>`, `infracarnet lire <id>`. À la fin du travail : `infracarnet note`."]
+        out = [T("# Contexte : {titre}", titre=self.config()["titre"]), r.read_text(encoding="utf-8").strip() if r.exists() else "", "", T("## Machines et services")]
+        out += [f"- {f['id']}{T(' : ')}{f['nom']}{', ' + f['ip'] if f.get('ip') else ''}. {f.get('resume', '')}".rstrip()
+                + (T(" ARRÊT VOLONTAIRE, ne pas redémarrer.") if f.get("arret") else "") for f in self.fiches()] or [T("Aucune fiche.")]
+        out += ["", T("## Tâches ouvertes"), self.txt_taches(self.taches(True)), "", T("## Derniers travaux"), self.txt_entrees(self.journal(n=8)["entrees"]),
+                "", T("Suite : `infracarnet fiche <id>`, `infracarnet chercher <mots>`, `infracarnet lire <id>`. À la fin du travail : `infracarnet note`.")]
         return masquer("\n".join(out))

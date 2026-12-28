@@ -17,7 +17,7 @@ The permissions in the example let the AI read the notebook and add notes withou
 With Docker, replace the hook's command with this one, using the right path:
 
 ```
-docker compose -f /path/to/infracarnet/compose.yaml exec -T infracarnet infracarnet contexte
+docker compose -f /path/to/infracarnet/compose.yaml exec -T infracarnet infracarnet context
 ```
 
 ## Other AIs, through MCP
@@ -32,21 +32,23 @@ Infracarnet is also an MCP server, the protocol many assistants understand. Most
 }
 ```
 
-For an AI that must read without writing anything: `"args": ["mcp", "--lecture-seule"]`.
+For an AI that must read without writing anything: `"args": ["mcp", "--read-only"]`.
 
 With Docker: `"command": "docker"` and `"args": ["compose", "-f", "/path/to/infracarnet/compose.yaml", "exec", "-T", "infracarnet", "infracarnet", "mcp"]`.
+
+The descriptions given to the AI are in the language of the notebook. The tool names stay in French, so that your permissions keep working.
 
 If the notebook is on another machine: `"command": "ssh"` and `"args": ["my-machine", "infracarnet", "mcp"]`. If you get `command not found`, give the full path of `infracarnet` on that machine.
 
 ## An AI without any integration
 
-In the web page, open **Vue de l'IA** (what the AI sees), click **Copier** (copy), and paste the text into the conversation.
+In the web page, open **AI view**, click **Copy**, and paste the text into the conversation.
 
 ## Allowed reads
 
 Checking the state of a service should not require full access. You write a list of reads, the AI picks from it. Without this file, there are none.
 
-Copy [`lectures.example.json`](../lectures.example.json) to `~/.infracarnet/lectures.json` and keep only what you need:
+The keys of this file stay in French. Copy [`lectures.example.json`](../lectures.example.json) to `~/.infracarnet/lectures.json` and keep only what you need:
 
 ```json
 {
@@ -59,8 +61,8 @@ Copy [`lectures.example.json`](../lectures.example.json) to `~/.infracarnet/lect
 ```
 
 ```sh
-infracarnet voir                  # the list
-infracarnet voir logs caddy 50    # one read
+infracarnet look                  # the list
+infracarnet look logs caddy 50    # one read
 ```
 
 - `"nom"` (a name) accepts letters, digits, dot, dash, `_` and `@`. `"nombre"` (a number) goes from 1 to 999. A list such as `["caddy", "docker"]` only accepts those values.

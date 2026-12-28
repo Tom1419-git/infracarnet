@@ -10,10 +10,8 @@
 | `fiches/<id>.md` | a machine, a service or a topic |
 | `journal/<id>.md` | one note per piece of work |
 | `taches.json` | the tasks |
-| `config.json` | the title and your first name |
+| `config.json` | the title, your first name and the language |
 | `lectures.json` | the allowed reads |
-
-The default rules in `regles.md` are in French: rewrite them in your own language and words.
 
 The folder is `~/.infracarnet`, or the one in the `INFRACARNET_DIR` variable. Everything can also be edited by hand. If `git` is installed, every change made by Infracarnet is kept in a local history: `git -C ~/.infracarnet log`.
 
@@ -50,18 +48,30 @@ With Docker, they live in `.env`. In the terminal, they are environment variable
 
 | Setting | Effect |
 |---|---|
+| `INFRACARNET_LANGUE` | `fr` or `en`, [language of the notebook](#language) |
 | `INFRACARNET_TITRE`, `INFRACARNET_NOM` | name of your homelab and your first name, at first start only; later in `config.json` |
-| `INFRACARNET_EXEMPLE=oui` | fills a new notebook with an invented homelab |
+| `INFRACARNET_EXEMPLE=yes` | fills a new notebook with an invented homelab |
 | `INFRACARNET_MOT_DE_PASSE` | sets the page password; empty, you choose it in the page |
 | `INFRACARNET_PORT` | port of the page, `8765` by default |
 | `INFRACARNET_ECOUTE` | `127.0.0.1` by default; `0.0.0.0` for the whole network, read [Security](../README.en.md#security) first |
-| `INFRACARNET_HTTPS=oui` | set it when a proxy serves the page over HTTPS |
+| `INFRACARNET_HTTPS=yes` | set it when a proxy serves the page over HTTPS |
 
-`INFRACARNET_ECOUTE` and `INFRACARNET_EXEMPLE` only apply to Docker. In the terminal: `infracarnet web --adresse` and `infracarnet init --exemple`.
+`INFRACARNET_ECOUTE` and `INFRACARNET_EXEMPLE` only apply to Docker. In the terminal: `infracarnet web --address` and `infracarnet init --example`.
+
+## Language
+
+Two settings, separate on purpose:
+
+- **The web page** follows the language of your browser: French, or English for every other language. The **Français** and **English** buttons change that choice, kept in this browser.
+- **The notebook** has its own language for the AI, MCP and the terminal. You choose it when creating the notebook, then with `infracarnet language en` or `infracarnet language fr`. With Docker, change `INFRACARNET_LANGUE` in `.env`, then run `docker compose up -d`.
+
+`infracarnet language` also translates the default rules in `regles.md`, if you have not edited them. Your own rules, sheets and notes never change. For a single command: `infracarnet --language en context`.
+
+Every command has a name in both languages, `infracarnet sheet` or `infracarnet fiche`, and sheets accept both sets of fields, `name:` or `nom:`. Both always work.
 
 ## Icons
 
-A sheet picks its icon with the `icone:` line of its header: `serveur` (server), `stockage` (storage), `reseau` (network), `service`, `photo`, `livre` (book), `musique`, `maison` (home), `bouclier` (shield), `ecran` (screen), `fiole` (lab), `nuage` (cloud), `globe` or `coffre` (safe).
+A sheet picks its icon with the `icon:` line of its header: `server`, `storage`, `network`, `service`, `photo`, `book`, `music`, `home`, `shield`, `screen`, `flask`, `cloud`, `globe` or `safe`.
 
 ## Uninstall
 

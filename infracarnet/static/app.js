@@ -20,7 +20,18 @@ function svg(nom, attrs, ...enfants) {
   e.append(...enfants);
   return e;
 }
-const ico = (n) => svg("svg", { viewBox: "0 0 24 24", class: "ico", "aria-hidden": "true" }, svg("path", { d: Object.hasOwn(P, n) ? P[n] : P.service }));
+// Le texte français sert de clé ; l'anglais est dans en.js. La langue : le choix fait ici, sinon celle du navigateur.
+const LANGUE = (() => {
+  let c = null;
+  try { c = localStorage.getItem("langue"); } catch { /* stockage refusé : langue du navigateur */ }
+  if (c === "fr" || c === "en") return c;
+  return (navigator.languages || [navigator.language]).map((x) => String(x).slice(0, 2).toLowerCase()).find((x) => x === "fr" || x === "en") || "en";
+})();
+const REGION = (navigator.languages || []).find((x) => x.toLowerCase().startsWith(LANGUE)) || LANGUE;
+const T = (s, v = {}) => (LANGUE === "en" && Object.hasOwn(EN, s) ? EN[s] : s).replace(/\{(\w+)\}/g, (m, k) => (Object.hasOwn(v, k) ? v[k] : m));
+document.documentElement.lang = LANGUE;
+const ANGLAISES = { server: "serveur", storage: "stockage", network: "reseau", book: "livre", music: "musique", home: "maison", shield: "bouclier", screen: "ecran", flask: "fiole", cloud: "nuage", safe: "coffre" };
+const ico = (n) => svg("svg", { viewBox: "0 0 24 24", class: "ico", "aria-hidden": "true" }, svg("path", { d: P[Object.hasOwn(ANGLAISES, n) ? ANGLAISES[n] : Object.hasOwn(P, n) ? n : "service"] }));
 // Tout passe par du texte, jamais par du HTML : une note ne peut pas injecter de code.
 function el(nom, attrs, ...enfants) {
   const e = document.createElement(nom);
@@ -36,28 +47,30 @@ function el(nom, attrs, ...enfants) {
 async function api(chemin, corps) {
   let r;
   try {
-    r = await fetch(chemin, corps ? { method: "POST", headers: { "Content-Type": "application/json", "X-Infracarnet": "1" }, body: JSON.stringify(corps) } : {});
-  } catch { throw new Error("Le serveur ne répond pas."); }
+    r = await fetch(chemin, corps ? { method: "POST", headers: { "Accept-Language": LANGUE, "Content-Type": "application/json", "X-Infracarnet": "1" }, body: JSON.stringify(corps) } : { headers: { "Accept-Language": LANGUE } });
+  } catch { throw new Error(T("Le serveur ne répond pas.")); }
   const d = await r.json().catch(() => ({}));
-  if (r.status === 401 && chemin !== "/api/connexion" && chemin !== "/api/premier") { await connexion(); throw new Error("Session terminée : reconnectez-vous."); }
-  if (!r.ok) throw new Error(d.erreur || "Erreur " + r.status);
+  if (r.status === 401 && chemin !== "/api/connexion" && chemin !== "/api/premier") { await connexion(); throw new Error(T("Session terminée : reconnectez-vous.")); }
+  if (!r.ok) throw new Error(d.erreur || T("Erreur {n}", { n: r.status }));
   return d;
 }
 let minuteur;
 function avis(t) { $("#avis").textContent = t; clearTimeout(minuteur); minuteur = setTimeout(() => ($("#avis").textContent = ""), 4000); }
 function montrer(...x) { page.replaceChildren(...x.flat(9).filter(Boolean)); }
-const pl = (n, s, p) => `${n} ${n > 1 ? p || s + "s" : s}`;
+const pl = (n, un, plusieurs) => `${n} ${(LANGUE === "en" ? n !== 1 : n > 1) ? plusieurs : un}`;
 const sansAccent = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const COURT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+const COURT = LANGUE === "en" ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] : ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const jour = (d) => { const x = new Date(String(d || "").slice(0, 10) + "T12:00"); return isNaN(x) ? null : x; };
-const annee = (x) => (x.getFullYear() === new Date().getFullYear() ? "" : " " + x.getFullYear());
 function quand(d) {
   const x = jour(d);
   if (!x) return "";
   const e = Math.round((new Date().setHours(12, 0, 0, 0) - x) / 864e5);
-  return e === 0 ? "aujourd'hui" : e === 1 ? "hier" : e > 1 && e < 14 ? `il y a ${e} jours` : `le ${x.getDate()} ${COURT[x.getMonth()]}${annee(x)}`;
+  return e === 0 ? T("aujourd'hui") : e === 1 ? T("hier") : e > 1 && e < 14 ? T("il y a {n} jours", { n: e }) : T("le {date}", { date: x.toLocaleDateString(REGION, { day: "numeric", month: "short", year: x.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }) });
 }
 const majuscule = (s) => s[0].toUpperCase() + s.slice(1);
+
+const choixLangue = () => el("div", { class: "langues", role: "group", "aria-label": "Langue, language" }, [["fr", "Français"], ["en", "English"]].map(([k, nom]) =>
+  el("button", { type: "button", lang: k, "aria-pressed": String(k === LANGUE), onclick: () => { if (k === LANGUE) return; try { localStorage.setItem("langue", k); location.reload(); } catch { avis(T("Ce navigateur refuse de garder votre choix.")); } } }, nom)));
 
 /* ---------- fiches : parents, liens, voyants ---------- */
 const fiche = (i) => R.parId.get(i);
@@ -79,7 +92,7 @@ function recevoir(r) {
 const descendance = (i) => [fiche(i), ...enfants(i).flatMap((x) => descendance(x.id))];
 const racine = (i) => { let f = fiche(i); while (f.hote) f = fiche(f.hote); return f; };
 // Le carnet ne surveille rien : le voyant dit ce qui est écrit, jamais si la machine répond.
-const MOTS = { haute: "Tâche prioritaire", ouv: "Tâche ouverte", calme: "Rien à signaler", arret: "Arrêté exprès" };
+const MOTS = { haute: T("Tâche prioritaire"), ouv: T("Tâche ouverte"), calme: T("Rien à signaler"), arret: T("Arrêté exprès") };
 function voyant(f) { const t = tachesDe(f.id); return f.arret ? "arret" : t.some((x) => x.prio === "haute") ? "haute" : t.length ? "ouv" : "calme"; }
 const led = (f) => { const v = voyant(f); return el("i", { class: "led " + v, title: MOTS[v] }, el("span", { class: "cache" }, MOTS[v])); };
 const legende = () => el("p", { class: "legende" }, Object.keys(MOTS).map((k) => el("span", {}, el("i", { class: "led " + k }), MOTS[k])));
@@ -88,14 +101,14 @@ const puce = (i) => { const f = fiche(i); return f ? el("a", { class: "puce", hr
 const unite = (f, c = "") => el("a", { class: "unite " + c + (f.arret ? " off" : ""), href: "#/fiche/" + f.id, "data-f": f.id }, icone(f), el("span", {}, f.nom), el("small", {}, f.resume), led(f));
 function baie() {
   const zones = new Map();
-  for (const f of R.fiches) if (!f.hote) { const z = f.zone || "Sans zone"; zones.set(z, [...(zones.get(z) || []), f]); }
+  for (const f of R.fiches) if (!f.hote) { const z = f.zone || T("Sans zone"); zones.set(z, [...(zones.get(z) || []), f]); }
   return [...zones].map(([z, L]) => el("section", {}, el("h2", {}, z), L.map((f) => el("div", { class: "chassis" }, descendance(f.id).map((x, k) => unite(x, k ? "fille" : ""))))));
 }
 const tete = (t, s, ...x) => el("header", { class: "tete" }, el("div", {}, el("h1", {}, t), s && el("p", {}, s)), x);
 const champ = (nom, controle) => el("label", {}, nom, controle);
-const choixFiche = (v) => el("select", { name: "fiche" }, el("option", { value: "" }, "Aucune"), R.fiches.map((f) => el("option", { value: f.id, selected: f.id === v }, f.nom)));
+const choixFiche = (v) => el("select", { name: "fiche" }, el("option", { value: "" }, T("Aucune")), R.fiches.map((f) => el("option", { value: f.id, selected: f.id === v }, f.nom)));
 function copier(v) {
-  return el("button", { class: "copier", title: "Copier", "aria-label": "Copier " + v, onclick: async () => { try { await navigator.clipboard.writeText(v); avis("Copié"); } catch { avis("Copie impossible ici : sélectionnez le texte à la main."); } } }, ico("copier"));
+  return el("button", { class: "copier", title: T("Copier"), "aria-label": T("Copier {x}", { x: v }), onclick: async () => { try { await navigator.clipboard.writeText(v); avis(T("Copié")); } catch { avis(T("Copie impossible ici : sélectionnez le texte à la main.")); } } }, ico("copier"));
 }
 
 function formulaire(enfants, bouton, envoyer) {
@@ -144,52 +157,52 @@ function markdown(t) {
 /* ---------- connexion ---------- */
 function plaque(titre, sousTitre, ...x) {
   R = null; document.body.dataset.vue = "connexion"; document.title = "Infracarnet";
-  montrer(el("div", { class: "ferme" }, el("div", { class: "elastique", "aria-hidden": "true" }), el("div", { class: "plaque" }, el("img", { src: "/icone.svg", alt: "" }), el("h1", {}, titre), el("p", {}, sousTitre), x)));
+  montrer(el("div", { class: "ferme" }, el("div", { class: "elastique", "aria-hidden": "true" }), el("div", { class: "plaque" }, el("img", { src: "/icone.svg", alt: "" }), el("h1", {}, titre), el("p", {}, sousTitre), x, choixLangue())));
   page.querySelector("input").focus();
 }
 async function connexion() {
   if ((await api("/api/etat")).nouveau) return premier();
-  plaque("Infracarnet", "La mémoire de votre infra.",
-    formulaire([champ("Mot de passe", el("input", { type: "password", name: "mot_de_passe", autocomplete: "current-password", required: true }))], "Ouvrir le carnet", async (d) => { await api("/api/connexion", d); await demarrer(); }));
+  plaque("Infracarnet", T("La mémoire de votre infra."),
+    formulaire([champ(T("Mot de passe"), el("input", { type: "password", name: "mot_de_passe", autocomplete: "current-password", required: true }))], T("Ouvrir le carnet"), async (d) => { await api("/api/connexion", d); await demarrer(); }));
 }
 function premier() {
   const secret = (nom) => el("input", { type: "password", name: nom, autocomplete: "new-password", required: true, minlength: 10, maxlength: 500 });
-  plaque("Bienvenue", "Choisissez le mot de passe de votre carnet.", formulaire([
-    champ("Code à usage unique", el("input", { name: "code", autocomplete: "one-time-code", autocapitalize: "none", spellcheck: "false", required: true })),
-    el("p", { class: "aide" }, "Affiché dans le terminal où Infracarnet a démarré, ou par docker compose logs."),
-    champ("Mot de passe, 10 caractères au moins", secret("mot_de_passe")), champ("Le même, encore une fois", secret("encore"))], "Ouvrir mon carnet", async (d) => {
-    if (d.mot_de_passe !== d.encore) throw new Error("Les deux mots de passe ne sont pas identiques.");
+  plaque(T("Bienvenue"), T("Choisissez le mot de passe de votre carnet."), formulaire([
+    champ(T("Code à usage unique"), el("input", { name: "code", autocomplete: "one-time-code", autocapitalize: "none", spellcheck: "false", required: true })),
+    el("p", { class: "aide" }, T("Affiché dans le terminal où Infracarnet a démarré, ou par docker compose logs.")),
+    champ(T("Mot de passe, 10 caractères au moins"), secret("mot_de_passe")), champ(T("Le même, encore une fois"), secret("encore"))], T("Ouvrir mon carnet"), async (d) => {
+    if (d.mot_de_passe !== d.encore) throw new Error(T("Les deux mots de passe ne sont pas identiques."));
     await api("/api/premier", { code: d.code, mot_de_passe: d.mot_de_passe }); await demarrer();
   }));
 }
 
 /* ---------- tâches et notes ---------- */
 function ligneTache(t, { sansFiche, etats } = {}) {
-  const changer = async (etat) => { try { await api("/api/tache", { no: t.no, etat }); await rafraichir(); avis("Tâche mise à jour"); } catch (e) { avis(e.message); if (R) await aller(); } };
+  const changer = async (etat) => { try { await api("/api/tache", { no: t.no, etat }); await rafraichir(); avis(T("Tâche mise à jour")); } catch (e) { avis(e.message); if (R) await aller(); } };
   const fait = t.etat === "fait";
   return el("li", { class: "tache " + t.etat + (t.prio === "haute" ? " haute" : "") },
-    el("button", { class: "case", "aria-label": (fait ? "Rouvrir : " : "Marquer comme faite : ") + t.titre, onclick: () => changer(fait ? "afaire" : "fait") }, ico("coche")),
-    el("div", {}, el("strong", {}, t.titre), t.note && el("p", {}, t.note), el("small", {}, t.prio === "haute" && el("mark", {}, ico("drapeau"), "Prioritaire"),
-      el("span", {}, "Pour " + (t.qui === "ia" ? "une IA" : R.proprietaire)), el("span", {}, fait ? "Faite " + quand(t.fini || t.maj) : quand(t.cree)), el("span", {}, "n° " + t.no))),
+    el("button", { class: "case", "aria-label": fait ? T("Rouvrir : {x}", { x: t.titre }) : T("Marquer comme faite : {x}", { x: t.titre }), onclick: () => changer(fait ? "afaire" : "fait") }, ico("coche")),
+    el("div", {}, el("strong", {}, t.titre), t.note && el("p", {}, t.note), el("small", {}, t.prio === "haute" && el("mark", {}, ico("drapeau"), T("Prioritaire")),
+      el("span", {}, T("Pour {x}", { x: t.qui === "ia" ? T("une IA") : R.proprietaire })), el("span", {}, fait ? T("Faite {quand}", { quand: quand(t.fini || t.maj) }) : quand(t.cree)), el("span", {}, T("n° {n}", { n: t.no })))),
     el("div", { class: "droite" }, !sansFiche && t.fiche && puce(t.fiche),
-      etats && el("select", { "aria-label": "État de la tâche " + t.titre, onchange: (ev) => changer(ev.target.value) }, Object.entries(R.etats).map(([k, v]) => el("option", { value: k, selected: k === t.etat }, v)))));
+      etats && el("select", { "aria-label": T("État de la tâche {x}", { x: t.titre }), onchange: (ev) => changer(ev.target.value) }, Object.entries(R.etats).map(([k, v]) => el("option", { value: k, selected: k === t.etat }, v)))));
 }
 const dateNote = (d) => { const x = jour(d); return el("time", { datetime: d }, x && [el("b", {}, String(x.getDate())), " ", el("span", {}, COURT[x.getMonth()])]); };
-const corpsNote = (e, sansFiches) => [e.corps && markdown(e.corps), e.retour && el("div", { class: "arriere" }, ico("retour"), el("div", {}, el("b", {}, "Revenir en arrière"), el("p", {}, enLigne(e.retour)))),
+const corpsNote = (e, sansFiches) => [e.corps && markdown(e.corps), e.retour && el("div", { class: "arriere" }, ico("retour"), el("div", {}, el("b", {}, T("Revenir en arrière")), el("p", {}, enLigne(e.retour)))),
   !sansFiches && e.fiches.length > 0 && el("div", { class: "puces" }, e.fiches.map(puce))];
 function ligneNote(n, { ouverte, sansFiches, extrait } = {}) {
   const corps = el("div", { class: "corps" });
   const d = el("details", {}, el("summary", {}, el("strong", {}, n.titre), el("small", {}, [n.auteur, n.heure].filter(Boolean).join(", ")), extrait && n.extrait && el("span", { class: "extrait" }, n.extrait)), corps);
   d.addEventListener("toggle", async () => {
     if (!d.open || corps.childNodes.length) return;
-    try { const e = await api("/api/note?id=" + encodeURIComponent(n.id)); corps.replaceChildren(...[corpsNote(e, sansFiches), el("a", { class: "suite", href: "#/note/" + n.id }, "Lien de cette note", ico("fleche"))].flat(9).filter(Boolean)); } catch (e) { avis(e.message); }
+    try { const e = await api("/api/note?id=" + encodeURIComponent(n.id)); corps.replaceChildren(...[corpsNote(e, sansFiches), el("a", { class: "suite", href: "#/note/" + n.id }, T("Lien de cette note"), ico("fleche"))].flat(9).filter(Boolean)); } catch (e) { avis(e.message); }
   });
   d.open = !!ouverte;
   return el("li", { class: "note" }, dateNote(n.date), d);
 }
 /** Liste paginée du journal, pour la page Journal et pour une fiche. */
 function listeNotes({ q = () => "", fiche: f = "", total } = {}) {
-  const res = el("div", {}), suite = el("button", { class: "bouton clair", hidden: true, onclick: () => charger(true) }, "Notes plus anciennes");
+  const res = el("div", {}), suite = el("button", { class: "bouton clair", hidden: true, onclick: () => charger(true) }, T("Notes plus anciennes"));
   let debut = 0, tour = 0, mois = null, liste = null;
   async function charger(plus) {
     const t = ++tour, mots = q();
@@ -199,13 +212,13 @@ function listeNotes({ q = () => "", fiche: f = "", total } = {}) {
       if (t !== tour) return;
       if (!plus) { res.replaceChildren(); mois = null; }
       d.entrees.forEach((n, k) => {
-        const x = jour(n.date), m = f ? "" : x ? majuscule(x.toLocaleDateString("fr", { month: "long", year: "numeric" })) : "Sans date";
+        const x = jour(n.date), m = f ? "" : x ? majuscule(x.toLocaleDateString(REGION, { month: "long", year: "numeric" })) : T("Sans date");
         if (m !== mois) { mois = m; liste = el("ul", { class: "lignes notes" }); res.append(el("section", {}, m && el("h2", {}, m), liste)); }
         liste.append(ligneNote(n, { ouverte: !plus && k === 0 && !mots, sansFiches: !!f, extrait: !!mots }));
       });
       debut += d.entrees.length; suite.hidden = debut >= d.total;
-      if (!d.total) res.append(el("p", { class: "vide" }, mots ? `Rien pour « ${mots} ». Essayez un mot plus court.` : "Aucun travail noté. Le prochain apparaîtra ici."));
-      if (total) total.textContent = pl(d.total, "note");
+      if (!d.total) res.append(el("p", { class: "vide" }, mots ? T("Rien pour « {x} ». Essayez un mot plus court.", { x: mots }) : T("Aucun travail noté. Le prochain apparaîtra ici.")));
+      if (total) total.textContent = pl(d.total, T("note"), T("notes"));
     } catch (e) { avis(e.message); }
   }
   return { noeuds: [res, suite], charger };
@@ -214,55 +227,55 @@ function listeNotes({ q = () => "", fiche: f = "", total } = {}) {
 /* ---------- accueil ---------- */
 async function vueAccueil() {
   const o = ouvertes(), u = o.filter((t) => t.prio === "haute").length, arrets = R.fiches.filter((f) => f.arret), { entrees: J } = await api("/api/journal");
-  const phrase = [u && pl(u, "tâche prioritaire", "tâches prioritaires"), o.length - u && pl(o.length - u, u ? "autre ouverte" : "tâche ouverte", u ? "autres ouvertes" : "tâches ouvertes")].filter(Boolean).join(", ") || "Aucune tâche ouverte";
-  const date = majuscule(new Date().toLocaleDateString("fr", { weekday: "long", day: "numeric", month: "long" }));
-  if (!R.fiches.length) return montrer(tete(date, "Votre carnet est vide."), el("section", { class: "etiquette depart" }, el("h2", {}, "Commencez par votre machine principale"),
-    el("p", {}, "À quoi elle sert, comment on y accède, ce qui tourne dessus. Une IA peut aussi remplir le carnet pour vous."), el("a", { class: "bouton", href: "#/modifier/" }, ico("plus"), "Première fiche")));
-  montrer(tete(date, `${phrase}.${J.length ? " Dernier changement " + quand(J[0].date) + "." : ""}`), el("div", { class: "double" },
-    el("section", {}, el("h2", {}, "À faire"), o.length ? el("ul", { class: "lignes" }, o.slice(0, 5).map((t) => ligneTache(t))) : el("p", { class: "vide" }, "Rien à faire. Les tâches ajoutées par vous ou par une IA apparaîtront ici."),
-      el("a", { class: "suite", href: "#/taches" }, o.length > 5 ? `Voir les ${o.length} tâches` : "Toutes les tâches", ico("fleche"))),
+  const phrase = [u && pl(u, T("tâche prioritaire"), T("tâches prioritaires")), o.length - u && pl(o.length - u, u ? T("autre ouverte") : T("tâche ouverte"), u ? T("autres ouvertes") : T("tâches ouvertes"))].filter(Boolean).join(", ") || T("Aucune tâche ouverte");
+  const date = majuscule(new Date().toLocaleDateString(REGION, { weekday: "long", day: "numeric", month: "long" }));
+  if (!R.fiches.length) return montrer(tete(date, T("Votre carnet est vide.")), el("section", { class: "etiquette depart" }, el("h2", {}, T("Commencez par votre machine principale")),
+    el("p", {}, T("À quoi elle sert, comment on y accède, ce qui tourne dessus. Une IA peut aussi remplir le carnet pour vous.")), el("a", { class: "bouton", href: "#/modifier/" }, ico("plus"), T("Première fiche"))));
+  montrer(tete(date, `${phrase}.${J.length ? " " + T("Dernier changement {quand}.", { quand: quand(J[0].date) }) : ""}`), el("div", { class: "double" },
+    el("section", {}, el("h2", {}, T("À faire")), o.length ? el("ul", { class: "lignes" }, o.slice(0, 5).map((t) => ligneTache(t))) : el("p", { class: "vide" }, T("Rien à faire. Les tâches ajoutées par vous ou par une IA apparaîtront ici.")),
+      el("a", { class: "suite", href: "#/taches" }, o.length > 5 ? T("Voir les {n} tâches", { n: o.length }) : T("Toutes les tâches"), ico("fleche"))),
     el("div", { class: "cote" },
-      arrets.length > 0 && el("section", { class: "etiquette" }, el("h2", {}, ico("pause"), "Arrêté exprès"), el("p", {}, "Ne pas redémarrer sans lire la fiche."),
-        arrets.slice(0, 6).map((f) => el("a", { href: "#/fiche/" + f.id }, el("strong", {}, f.nom), el("span", {}, majuscule(f.arret)), f.hote && el("small", {}, "sur " + fiche(f.hote).nom))), arrets.length > 6 && el("p", {}, `Et ${arrets.length - 6} de plus, marqués dans la baie.`)),
-      el("section", { class: "recents" }, el("h2", {}, "Derniers travaux"), J.length ? el("ul", { class: "lignes" }, J.slice(0, 5).map((n) => el("li", {}, el("a", { href: "#/note/" + n.id }, dateNote(n.date), el("span", {}, n.titre))))) : el("p", { class: "vide" }, "Aucun travail noté."),
-        el("a", { class: "suite", href: "#/journal" }, "Tout le journal", ico("fleche"))))));
+      arrets.length > 0 && el("section", { class: "etiquette" }, el("h2", {}, ico("pause"), T("Arrêté exprès")), el("p", {}, T("Ne pas redémarrer sans lire la fiche.")),
+        arrets.slice(0, 6).map((f) => el("a", { href: "#/fiche/" + f.id }, el("strong", {}, f.nom), el("span", {}, majuscule(f.arret)), f.hote && el("small", {}, T("sur {x}", { x: fiche(f.hote).nom })))), arrets.length > 6 && el("p", {}, T("Et {n} de plus, marqués dans la baie.", { n: arrets.length - 6 }))),
+      el("section", { class: "recents" }, el("h2", {}, T("Derniers travaux")), J.length ? el("ul", { class: "lignes" }, J.slice(0, 5).map((n) => el("li", {}, el("a", { href: "#/note/" + n.id }, dateNote(n.date), el("span", {}, n.titre))))) : el("p", { class: "vide" }, T("Aucun travail noté.")),
+        el("a", { class: "suite", href: "#/journal" }, T("Tout le journal"), ico("fleche"))))), choixLangue());
 }
 
 /* ---------- fiches ---------- */
 function vueFiches() {
-  montrer(tete("La baie", `${pl(R.fiches.length, "fiche")}, ${R.fiches.length > 1 ? "rangées là où elles tournent" : "rangée là où elle tourne"}.`, el("a", { class: "bouton", href: "#/modifier/" }, ico("plus"), "Nouvelle fiche")),
-    R.fiches.length ? [el("div", { class: "baie grande" }, baie()), legende(), el("p", { class: "aide" }, "Le voyant montre ce qui est écrit dans le carnet. Il ne dit pas si la machine répond.")] : el("p", { class: "vide" }, "Aucune fiche. Commencez par votre machine principale."));
+  montrer(tete(T("La baie"), `${pl(R.fiches.length, T("fiche"), T("fiches"))}, ${R.fiches.length > 1 ? T("rangées là où elles tournent") : T("rangée là où elle tourne")}.`, el("a", { class: "bouton", href: "#/modifier/" }, ico("plus"), T("Nouvelle fiche"))),
+    R.fiches.length ? [el("div", { class: "baie grande" }, baie()), legende(), el("p", { class: "aide" }, T("Le voyant montre ce qui est écrit dans le carnet. Il ne dit pas si la machine répond."))] : el("p", { class: "vide" }, T("Aucune fiche. Commencez par votre machine principale.")));
 }
 async function vueFiche(i) {
   const f = fiche(i);
-  if (!f) return montrer(tete("Fiche introuvable", "Elle a peut-être été renommée."), el("a", { class: "suite", href: "#/fiches" }, "Toutes les fiches", ico("fleche")));
+  if (!f) return montrer(tete(T("Fiche introuvable"), T("Elle a peut-être été renommée.")), el("a", { class: "suite", href: "#/fiches" }, T("Toutes les fiches"), ico("fleche")));
   const t = tachesDe(i), e = enfants(i), v = voyant(f), vers = R.cables.filter(([a]) => a === i).map((x) => x[1]), de = R.cables.filter(([, b]) => b === i).map((x) => x[0]);
   const ligne = (k, x, c) => x && [el("dt", {}, k), el("dd", {}, el("span", {}, x), c && copier(c))];
   const acces = f.acces && /^https?:\/\//.test(f.acces) ? enLigne(f.acces) : f.acces, notes = listeNotes({ fiche: i });
-  montrer(el("header", { class: "tete fiche" }, el("div", { class: "vignette" }, icone(f)), el("div", {}, el("p", { class: "fil" }, f.hote ? ["Sur ", el("a", { href: "#/fiche/" + f.hote }, fiche(f.hote).nom)] : f.zone || "Sans zone"), el("h1", {}, f.nom), f.resume && el("p", {}, f.resume)),
-      el("a", { class: "bouton clair", href: "#/modifier/" + i }, ico("crayon"), "Modifier")),
-    f.arret && el("div", { class: "bandeau" }, ico("pause"), el("div", {}, el("b", {}, "Arrêté exprès, ne pas redémarrer"), el("p", {}, majuscule(f.arret)))),
+  montrer(el("header", { class: "tete fiche" }, el("div", { class: "vignette" }, icone(f)), el("div", {}, el("p", { class: "fil" }, f.hote ? [T("Sur "), el("a", { href: "#/fiche/" + f.hote }, fiche(f.hote).nom)] : f.zone || T("Sans zone")), el("h1", {}, f.nom), f.resume && el("p", {}, f.resume)),
+      el("a", { class: "bouton clair", href: "#/modifier/" + i }, ico("crayon"), T("Modifier"))),
+    f.arret && el("div", { class: "bandeau" }, ico("pause"), el("div", {}, el("b", {}, T("Arrêté exprès, ne pas redémarrer")), el("p", {}, majuscule(f.arret)))),
     el("div", { class: "double" },
-      el("div", {}, f.corps ? markdown(f.corps) : el("p", { class: "vide" }, "Rien d'autre d'écrit pour l'instant."), t.length > 0 && el("section", {}, el("h2", {}, "À faire ici"), el("ul", { class: "lignes" }, t.map((x) => ligneTache(x, { sansFiche: true })))),
-        el("section", {}, el("h2", {}, "Ce qui a été fait"), notes.noeuds)),
-      el("aside", { class: "etiquette faits" }, el("dl", {}, ligne("Carnet", el("span", { class: "etat" }, el("i", { class: "led " + v }), MOTS[v])), ligne("Identifiant", i), ligne("Adresse", f.ip && el("code", {}, f.ip), f.ip), ligne("Accès", acces || "Non noté", f.acces),
-          ligne("SSH", f.ssh && el("code", {}, f.ssh), f.ssh), ligne("Services", f.services.join(", ")), ligne("Sauvegarde", f.sauvegarde || el("span", { class: "manque" }, "Aucune notée"))),
-        e.length > 0 && el("div", {}, el("h3", {}, "Héberge"), el("div", { class: "mini" }, e.map((x) => unite(x)))),
-        vers.length > 0 && el("div", {}, el("h3", {}, "Envoie vers"), el("div", { class: "puces" }, vers.map(puce))), de.length > 0 && el("div", {}, el("h3", {}, "Reçoit de"), el("div", { class: "puces" }, de.map(puce))),
-        el("a", { class: "suite", href: "#/carte/" + i }, "Voir sur la carte", ico("fleche")))));
+      el("div", {}, f.corps ? markdown(f.corps) : el("p", { class: "vide" }, T("Rien d'autre d'écrit pour l'instant.")), t.length > 0 && el("section", {}, el("h2", {}, T("À faire ici")), el("ul", { class: "lignes" }, t.map((x) => ligneTache(x, { sansFiche: true })))),
+        el("section", {}, el("h2", {}, T("Ce qui a été fait")), notes.noeuds)),
+      el("aside", { class: "etiquette faits", "aria-label": f.nom }, el("dl", {}, ligne(T("Carnet"), el("span", { class: "etat" }, el("i", { class: "led " + v }), MOTS[v])), ligne(T("Identifiant"), i), ligne(T("Adresse"), f.ip && el("code", {}, f.ip), f.ip), ligne(T("Accès"), acces || T("Non noté"), f.acces),
+          ligne("SSH", f.ssh && el("code", {}, f.ssh), f.ssh), ligne(T("Services"), f.services.join(", ")), ligne(T("Sauvegarde"), f.sauvegarde || el("span", { class: "manque" }, T("Aucune notée")))),
+        e.length > 0 && el("div", {}, el("h3", {}, T("Héberge")), el("div", { class: "mini" }, e.map((x) => unite(x)))),
+        vers.length > 0 && el("div", {}, el("h3", {}, T("Envoie vers")), el("div", { class: "puces" }, vers.map(puce))), de.length > 0 && el("div", {}, el("h3", {}, T("Reçoit de")), el("div", { class: "puces" }, de.map(puce))),
+        el("a", { class: "suite", href: "#/carte/" + i }, T("Voir sur la carte"), ico("fleche")))));
   await notes.charger(false);
 }
-const MODELE = "---\nnom: \nzone: \nresume: \nicone: \nip: \nacces: \nparent: \nservices: \nliens: \nsauvegarde: \narret: \n---\n\n";
+const MODELE = T("---\nnom: \nzone: \nresume: \nicone: \nip: \nacces: \nparent: \nservices: \nliens: \nsauvegarde: \narret: \n---\n\n");
 async function vueModifier(i) {
   const s = i ? await api("/api/fiche?id=" + encodeURIComponent(i)) : { texte: MODELE, version: "" };
-  montrer(tete(i ? "Modifier la fiche" : "Nouvelle fiche", "Seul le nom est obligatoire. Aucun mot de passe ici : ils vont dans un gestionnaire de mots de passe."),
+  montrer(tete(i ? T("Modifier la fiche") : T("Nouvelle fiche"), T("Seul le nom est obligatoire. Aucun mot de passe ici : ils vont dans un gestionnaire de mots de passe.")),
     formulaire([
-      !i && champ("Identifiant : lettres minuscules, chiffres et tirets", el("input", { name: "id", required: true, pattern: "[a-z0-9][a-z0-9\\-]*", maxlength: 90, placeholder: "mon-serveur" })),
-      champ("Contenu", el("textarea", { class: "source", name: "texte", spellcheck: "false", value: s.texte })),
-      el("p", { class: "aide" }, "Icônes possibles : " + ICONES.join(", ") + "."),
-    ], "Enregistrer", async (d) => {
+      !i && champ(T("Identifiant : lettres minuscules, chiffres et tirets"), el("input", { name: "id", required: true, pattern: "[a-z0-9][a-z0-9\\-]*", maxlength: 90, placeholder: T("mon-serveur") })),
+      champ(T("Contenu"), el("textarea", { class: "source", name: "texte", spellcheck: "false", value: s.texte })),
+      el("p", { class: "aide" }, T("Icônes possibles : {liste}.", { liste: (LANGUE === "en" ? ICONES.map((x) => Object.keys(ANGLAISES).find((k) => ANGLAISES[k] === x) || x) : ICONES).join(", ") })),
+    ], T("Enregistrer"), async (d) => {
       const r = await api("/api/fiche", { id: i || d.id, texte: d.texte, version: s.version });
-      avis("Fiche enregistrée"); location.hash = "#/fiche/" + r.id;
+      avis(T("Fiche enregistrée")); location.hash = "#/fiche/" + r.id;
     }));
 }
 const ICONES = ["serveur", "stockage", "reseau", "service", "photo", "livre", "musique", "maison", "bouclier", "ecran", "fiole", "nuage", "globe", "coffre"];
@@ -270,11 +283,11 @@ const ICONES = ["serveur", "stockage", "reseau", "service", "photo", "livre", "m
 /* ---------- carte des câbles ---------- */
 const deplies = new Set(); // machines ouvertes sur la carte, gardées tant que la page reste ouverte
 let filtreCarte = { q: "", zone: "" };
-const lame = (f, sous) => el("a", { class: "lame" + (f.arret ? " off" : ""), href: "#/carte/" + f.id, "data-n": f.id }, icone(f), el("span", {}, f.nom, sous && f.hote && el("small", {}, "sur " + fiche(f.hote).nom)), led(f));
+const lame = (f, sous) => el("a", { class: "lame" + (f.arret ? " off" : ""), href: "#/carte/" + f.id, "data-n": f.id }, icone(f), el("span", {}, f.nom, sous && f.hote && el("small", {}, T("sur {x}", { x: fiche(f.hote).nom }))), led(f));
 function chassis(f, ouvert, basculer, garde) {
   const e = descendance(f.id).slice(1);
   return el("div", { class: "bloc", "data-n": f.id }, el("div", { class: "chef" }, el("a", { href: basculer ? "#/carte/" + f.id : "#/fiche/" + f.id }, icone(f), el("strong", {}, f.nom)), led(f),
-    basculer && e.length > 0 && el("button", { class: "plier", "aria-expanded": String(ouvert), "aria-label": (ouvert ? "Replier " : "Déplier ") + f.nom, onclick: () => basculer(f.id) }, String(e.length), ico("chevron"))),
+    basculer && e.length > 0 && el("button", { class: "plier", "aria-expanded": String(ouvert), "aria-label": e.length + ", " + (ouvert ? T("Replier {x}", { x: f.nom }) : T("Déplier {x}", { x: f.nom })), onclick: () => basculer(f.id) }, String(e.length), ico("chevron"))),
     ouvert && e.filter((x) => !garde || garde.has(x.id)).map((x) => lame(x)));
 }
 /** Dessine les câbles entre les éléments de `cadre`. Plusieurs liens entre les deux mêmes endroits font un seul câble, plus épais. */
@@ -360,16 +373,16 @@ function vueCarte(i) {
     const ouvert = (f) => actif || deplies.has(f.id), montres = (f) => (deplies.has(f.id) ? null : garde);
     const basculer = (id) => { if (!deplies.delete(id)) deplies.add(id); dessiner(); plan.querySelector(`[data-n="${CSS.escape(id)}"] .plier`)?.focus(); };
     const cols = colonnes(blocs, liens, (f) => 1.7 + (ouvert(f) ? descendance(f.id).slice(1).filter((x) => !montres(f) || montres(f).has(x.id)).length : 0)), cadre = el("div", { class: "plan c" + cols.length }, cols.map((col) => el("div", { class: "col" }, col.map((f) => chassis(f, ouvert(f), basculer, montres(f))))));
-    plan.replaceChildren(...[blocs.length > 0 && cadre, seules.length > 0 && el("section", { class: "seules" }, el("h2", {}, "Sans lien noté"), el("div", { class: "puces" }, seules.flatMap((f) => descendance(f.id)).map((f) => el("a", { class: "puce", href: "#/fiche/" + f.id }, icone(f), f.nom)))),
-      !racines.length && el("p", { class: "vide" }, "Aucune fiche ne correspond. Essayez un mot plus court ou une autre zone.")].filter(Boolean));
+    plan.replaceChildren(...[blocs.length > 0 && cadre, seules.length > 0 && el("section", { class: "seules" }, el("h2", {}, T("Sans lien noté")), el("div", { class: "puces" }, seules.flatMap((f) => descendance(f.id)).map((f) => el("a", { class: "puce", href: "#/fiche/" + f.id }, icone(f), f.nom)))),
+      !racines.length && el("p", { class: "vide" }, T("Aucune fiche ne correspond. Essayez un mot plus court ou une autre zone."))].filter(Boolean));
     if (actif) cadre.querySelectorAll(".lame, .bloc").forEach((x) => x.classList.toggle("trouve", trouves.has(x.dataset.n)));
     if (blocs.length) cabler(cadre, liens, (id) => cadre.querySelector(`.lame[data-n="${CSS.escape(id)}"]`) || cadre.querySelector(`.bloc[data-n="${CSS.escape(racine(id).id)}"]`));
-    compte.textContent = actif ? `${pl(trouves.size, "fiche trouvée", "fiches trouvées")}, avec ce qui ${trouves.size > 1 ? "leur" : "lui"} est relié.` : `${pl(R.fiches.length, "fiche")}, ${pl(R.cables.length, "lien")}. ${innerWidth > 820 ? "Survolez une machine pour voir ses câbles, ouvrez-la pour ne garder qu'elle" : "Ouvrez une machine pour voir ses liens"}.`;
-    tout.textContent = R.fiches.some((f) => !f.hote && enfants(f.id).length && !deplies.has(f.id)) ? "Tout déplier" : "Tout replier";
+    compte.textContent = actif ? pl(trouves.size, T("fiche trouvée, avec ce qui lui est relié."), T("fiches trouvées, avec ce qui leur est relié.")) : `${pl(R.fiches.length, T("fiche"), T("fiches"))}, ${pl(R.cables.length, T("lien"), T("liens"))}. ${innerWidth > 820 ? T("Survolez une machine pour voir ses câbles, ouvrez-la pour ne garder qu'elle.") : T("Ouvrez une machine pour voir ses liens.")}`;
+    tout.textContent = R.fiches.some((f) => !f.hote && enfants(f.id).length && !deplies.has(f.id)) ? T("Tout déplier") : T("Tout replier");
   }
-  montrer(tete("La carte", "Qui dépend de quoi. Les câbles viennent de la ligne « liens » des fiches."),
-    el("div", { class: "filtres" }, el("input", { type: "search", "aria-label": "Filtrer la carte", placeholder: "Filtrer : nom, service…", value: filtreCarte.q, oninput: (ev) => { filtreCarte.q = ev.target.value; dessiner(); } }),
-      zones.length > 1 && el("select", { "aria-label": "Zone", onchange: (ev) => { filtreCarte.zone = ev.target.value; dessiner(); } }, el("option", { value: "" }, "Toutes les zones"), zones.map((z) => el("option", { value: z, selected: z === filtreCarte.zone }, z))), tout),
+  montrer(tete(T("La carte"), T("Qui dépend de quoi. Les câbles viennent de la ligne « liens » des fiches.")),
+    el("div", { class: "filtres" }, el("input", { type: "search", "aria-label": T("Filtrer la carte"), placeholder: T("Filtrer : nom, service…"), value: filtreCarte.q, oninput: (ev) => { filtreCarte.q = ev.target.value; dessiner(); } }),
+      zones.length > 1 && el("select", { "aria-label": T("Zone"), onchange: (ev) => { filtreCarte.zone = ev.target.value; dessiner(); } }, el("option", { value: "" }, T("Toutes les zones")), zones.map((z) => el("option", { value: z, selected: z === filtreCarte.zone }, z))), tout),
     compte, plan, legende());
   if (!zones.includes(filtreCarte.zone)) filtreCarte.zone = "";
   dessiner();
@@ -378,69 +391,69 @@ function vueCarte(i) {
 function vueCarteDe(f) {
   const dedans = new Set(descendance(f.id).map((x) => x.id)), entrent = R.cables.filter(([a, b]) => dedans.has(b) && !dedans.has(a)), sortent = R.cables.filter(([a, b]) => dedans.has(a) && !dedans.has(b));
   const unique = (L) => [...new Set(L)].map(fiche), cote = (k, L, c, rien) => el("div", { class: "cote " + c }, el("h2", {}, k), L.length ? L.map((x) => lame(x, true)) : el("p", { class: "vide" }, rien));
-  const s = el("div", { class: "voisins" }, cote("Reçoit de", unique(entrent.map((x) => x[0])), "de", "Personne n'envoie rien ici."), el("div", { class: "centre" }, chassis(f, true)), cote("Envoie vers", unique(sortent.map((x) => x[1])), "vers", "N'envoie rien ailleurs."));
-  montrer(el("header", { class: "tete" }, el("div", {}, el("p", { class: "fil" }, f.hote ? ["Sur ", el("a", { href: "#/carte/" + f.hote }, fiche(f.hote).nom)] : f.zone || "Sans zone"), el("h1", {}, f.nom), f.resume && el("p", {}, f.resume)),
-    el("div", { class: "boutons" }, el("a", { class: "bouton clair", href: "#/carte" }, ico("carte"), "Toute la carte"), el("a", { class: "bouton", href: "#/fiche/" + f.id }, "Ouvrir la fiche"))), s, legende());
+  const s = el("div", { class: "voisins" }, cote(T("Reçoit de"), unique(entrent.map((x) => x[0])), "de", T("Personne n'envoie rien ici.")), el("div", { class: "centre" }, chassis(f, true)), cote(T("Envoie vers"), unique(sortent.map((x) => x[1])), "vers", T("N'envoie rien ailleurs.")));
+  montrer(el("header", { class: "tete" }, el("div", {}, el("p", { class: "fil" }, f.hote ? [T("Sur "), el("a", { href: "#/carte/" + f.hote }, fiche(f.hote).nom)] : f.zone || T("Sans zone")), el("h1", {}, f.nom), f.resume && el("p", {}, f.resume)),
+    el("div", { class: "boutons" }, el("a", { class: "bouton clair", href: "#/carte" }, ico("carte"), T("Toute la carte")), el("a", { class: "bouton", href: "#/fiche/" + f.id }, T("Ouvrir la fiche")))), s, legende());
   cabler(s, [...entrent, ...sortent, ...R.cables.filter(([a, b]) => dedans.has(a) && dedans.has(b))], (id, sens) => (dedans.has(id) ? s.querySelector(`.centre .lame[data-n="${CSS.escape(id)}"]`) || s.querySelector(".centre .bloc") : s.querySelector(`.cote.${sens} [data-n="${CSS.escape(id)}"]`)));
 }
 
 /* ---------- journal ---------- */
 async function vueJournal() {
-  const total = el("p", { class: "aide", role: "status" }), q = el("input", { type: "search", "aria-label": "Chercher dans le journal", placeholder: "Chercher dans le journal" }), notes = listeNotes({ q: () => q.value.trim(), total });
+  const total = el("p", { class: "aide", role: "status" }), q = el("input", { type: "search", "aria-label": T("Chercher dans le journal"), placeholder: T("Chercher dans le journal") }), notes = listeNotes({ q: () => q.value.trim(), total });
   let attente;
   q.addEventListener("input", () => { clearTimeout(attente); attente = setTimeout(() => notes.charger(false), 200); });
-  montrer(tete("Journal", "Chaque travail, ce qui a été vérifié, et comment revenir en arrière.", el("a", { class: "bouton", href: "#/noter" }, ico("plus"), "Nouvelle note")), el("div", { class: "filtres" }, q), total, notes.noeuds);
+  montrer(tete(T("Journal"), T("Chaque travail, ce qui a été vérifié, et comment revenir en arrière."), el("a", { class: "bouton", href: "#/noter" }, ico("plus"), T("Nouvelle note"))), el("div", { class: "filtres" }, q), total, notes.noeuds);
   await notes.charger(false);
 }
 function vueNoter() {
-  montrer(tete("Nouvelle note", "Ce qui a été fait, ce qui a été vérifié, ce qui ne l'a pas été."), formulaire([
-    champ("Titre", el("input", { name: "titre", required: true, maxlength: 160 })), champ("Ce qui a été fait et vérifié", el("textarea", { name: "corps" })),
-    el("div", { class: "deux" }, champ("Fiche concernée", choixFiche()), champ("Comment revenir en arrière", el("input", { name: "retour" }))),
-  ], "Ajouter au journal", async (d) => { const r = await api("/api/note", { titre: d.titre, corps: d.corps, retour: d.retour, fiches: d.fiche }); avis("Note ajoutée"); location.hash = "#/note/" + r.id; }));
+  montrer(tete(T("Nouvelle note"), T("Ce qui a été fait, ce qui a été vérifié, ce qui ne l'a pas été.")), formulaire([
+    champ(T("Titre"), el("input", { name: "titre", required: true, maxlength: 160 })), champ(T("Ce qui a été fait et vérifié"), el("textarea", { name: "corps" })),
+    el("div", { class: "deux" }, champ(T("Fiche concernée"), choixFiche()), champ(T("Comment revenir en arrière"), el("input", { name: "retour" }))),
+  ], T("Ajouter au journal"), async (d) => { const r = await api("/api/note", { titre: d.titre, corps: d.corps, retour: d.retour, fiches: d.fiche }); avis(T("Note ajoutée")); location.hash = "#/note/" + r.id; }));
 }
 async function vueNote(i) {
   const e = await api("/api/note?id=" + encodeURIComponent(i)), x = jour(e.date);
-  montrer(el("header", { class: "tete" }, el("div", {}, el("p", { class: "fil" }, el("a", { href: "#/journal" }, "Journal")), el("h1", {}, e.titre), el("p", {}, [x && x.toLocaleDateString("fr", { day: "numeric", month: "long", year: "numeric" }), e.heure, e.auteur].filter(Boolean).join(", ")))), el("div", { class: "seule" }, corpsNote(e)));
+  montrer(el("header", { class: "tete" }, el("div", {}, el("p", { class: "fil" }, el("a", { href: "#/journal" }, T("Journal"))), el("h1", {}, e.titre), el("p", {}, [x && x.toLocaleDateString(REGION, { day: "numeric", month: "long", year: "numeric" }), e.heure, e.auteur].filter(Boolean).join(", ")))), el("div", { class: "seule" }, corpsNote(e)));
 }
 
 /* ---------- tâches ---------- */
 function vueTaches() {
   const finies = R.taches.filter((t) => t.etat === "fait").sort((a, b) => String(b.fini || b.maj).localeCompare(String(a.fini || a.maj))), o = ouvertes();
   const f = formulaire([
-    el("input", { name: "titre", required: true, maxlength: 160, placeholder: "Écrire une nouvelle tâche", "aria-label": "Nouvelle tâche" }),
-    el("div", { class: "plus" }, champ("Détail", el("input", { name: "note", maxlength: 900 })), champ("Pour", el("select", { name: "qui" }, el("option", { value: "moi" }, R.proprietaire), el("option", { value: "ia" }, "Une IA"))),
-      champ("Fiche", choixFiche()), champ("Priorité", el("select", { name: "prio" }, el("option", { value: "" }, "Normale"), el("option", { value: "haute" }, "Haute")))),
-  ], "Ajouter", async (d) => { await api("/api/tache", d); await rafraichir(); avis("Tâche ajoutée"); });
+    el("input", { name: "titre", required: true, maxlength: 160, placeholder: T("Écrire une nouvelle tâche"), "aria-label": T("Nouvelle tâche") }),
+    el("div", { class: "plus" }, champ(T("Détail"), el("input", { name: "note", maxlength: 900 })), champ(T("Pour"), el("select", { name: "qui" }, el("option", { value: "moi" }, R.proprietaire), el("option", { value: "ia" }, T("Une IA")))),
+      champ(T("Fiche"), choixFiche()), champ(T("Priorité"), el("select", { name: "prio" }, el("option", { value: "" }, T("Normale")), el("option", { value: "haute" }, T("Haute"))))),
+  ], T("Ajouter"), async (d) => { await api("/api/tache", d); await rafraichir(); avis(T("Tâche ajoutée")); });
   f.classList.add("ajout");
-  montrer(tete("Tâches", `${pl(o.length, "ouverte")}, ${pl(finies.length, "terminée")}.`), f,
+  montrer(tete(T("Tâches"), `${pl(o.length, T("ouverte"), T("ouvertes"))}, ${pl(finies.length, T("terminée"), T("terminées"))}.`), f,
     ["encours", "afaire", "attente"].map((e) => { const L = o.filter((t) => t.etat === e); return L.length > 0 && el("section", {}, el("h2", {}, R.etats[e], el("span", { class: "nb" }, String(L.length))), el("ul", { class: "lignes" }, L.map((t) => ligneTache(t, { etats: true })))); }),
-    !o.length && el("p", { class: "vide" }, "Aucune tâche ouverte."),
+    !o.length && el("p", { class: "vide" }, T("Aucune tâche ouverte.")),
     finies.length > 0 && el("section", {}, el("h2", {}, R.etats.fait, el("span", { class: "nb" }, String(finies.length))), el("ul", { class: "lignes" }, finies.slice(0, 30).map((t) => ligneTache(t, { etats: true })))));
 }
 
 /* ---------- vue de l'IA ---------- */
 async function vueContexte() {
   const { texte } = await api("/api/contexte");
-  montrer(tete("Vue de l'IA", "Exactement ce que l'IA lit au début de chaque session. Vous pouvez aussi le coller dans n'importe quelle discussion.",
-    el("button", { class: "bouton", onclick: async () => { try { await navigator.clipboard.writeText(texte); avis("Copié"); } catch { avis("Copie impossible ici : sélectionnez le texte à la main."); } } }, ico("copier"), "Copier")), el("pre", {}, texte));
+  montrer(tete(T("Vue de l'IA"), T("Exactement ce que l'IA lit au début de chaque session. Vous pouvez aussi le coller dans n'importe quelle discussion."),
+    el("button", { class: "bouton", onclick: async () => { try { await navigator.clipboard.writeText(texte); avis(T("Copié")); } catch { avis(T("Copie impossible ici : sélectionnez le texte à la main.")); } } }, ico("copier"), T("Copier"))), el("pre", {}, texte));
 }
 
 /* ---------- recherche partout ---------- */
 function rechercher() {
-  const res = el("div", { class: "resultats", hidden: true }), ch = el("input", { type: "search", placeholder: "Chercher", "aria-label": "Chercher partout", autocomplete: "off" }), box = $("#recherche");
+  const res = el("div", { class: "resultats", hidden: true }), ch = el("input", { type: "search", placeholder: T("Chercher"), "aria-label": T("Chercher partout"), autocomplete: "off" }), box = $("#recherche");
   let tour = 0, attente;
   const lien = (i, titre, detail, genre, url) => el("a", { href: url, onclick: () => { ch.value = ""; res.hidden = true; } }, i, el("span", {}, el("b", {}, titre), el("small", {}, detail)), el("em", {}, genre));
   async function maj() {
     const t = ++tour, q = ch.value.trim(), mots = sansAccent(q).split(/\s+/).filter(Boolean);
     if (!mots.length || !R) { res.hidden = true; return; }
     const ok = (...s) => mots.every((m) => sansAccent(s.filter(Boolean).join(" ")).includes(m));
-    const L = [...R.fiches.filter((f) => ok(f.nom, f.id, f.resume, f.ip, f.acces, f.services.join(" "), f.corps)).sort((a, b) => ok(b.nom) - ok(a.nom)).slice(0, 5).map((f) => lien(icone(f), f.nom, f.resume, "Fiche", "#/fiche/" + f.id)),
-      ...R.taches.filter((x) => x.etat !== "fait" && ok(x.titre, x.note)).slice(0, 3).map((x) => lien(ico("taches"), x.titre, R.etats[x.etat], "Tâche", "#/taches"))];
+    const L = [...R.fiches.filter((f) => ok(f.nom, f.id, f.resume, f.ip, f.acces, f.services.join(" "), f.corps)).sort((a, b) => ok(b.nom) - ok(a.nom)).slice(0, 5).map((f) => lien(icone(f), f.nom, f.resume, T("Fiche"), "#/fiche/" + f.id)),
+      ...R.taches.filter((x) => x.etat !== "fait" && ok(x.titre, x.note)).slice(0, 3).map((x) => lien(ico("taches"), x.titre, R.etats[x.etat], T("Tâche"), "#/taches"))];
     let notes = [];
     try { notes = (await api("/api/journal?" + new URLSearchParams({ q }))).entrees; } catch (e) { return avis(e.message); }
     if (t !== tour || !R || ch.value.trim() !== q) return;
-    L.push(...notes.slice(0, 5).map((n) => lien(ico("journal"), n.titre, quand(n.date), "Note", "#/note/" + n.id)));
-    res.replaceChildren(...(L.length ? L : [el("p", { class: "vide" }, `Rien pour « ${q} ». Essayez un mot plus court.`)])); res.hidden = false;
+    L.push(...notes.slice(0, 5).map((n) => lien(ico("journal"), n.titre, quand(n.date), T("Note"), "#/note/" + n.id)));
+    res.replaceChildren(...(L.length ? L : [el("p", { class: "vide" }, T("Rien pour « {x} ». Essayez un mot plus court.", { x: q }))])); res.hidden = false;
   }
   ch.addEventListener("input", () => { clearTimeout(attente); attente = setTimeout(maj, 150); });
   ch.addEventListener("focus", maj);
@@ -452,16 +465,16 @@ function rechercher() {
   });
   document.addEventListener("click", (e) => { if (!box.contains(e.target)) res.hidden = true; });
   box.addEventListener("focusout", (e) => { if (e.relatedTarget && !box.contains(e.relatedTarget)) res.hidden = true; });
-  box.append(ico("loupe"), ch, el("kbd", { title: "Touche / pour chercher" }, "/"), res);
+  box.append(ico("loupe"), ch, el("kbd", { title: T("Touche / pour chercher") }, "/"), res);
   addEventListener("keydown", (e) => { if (e.key === "/" && !e.ctrlKey && !e.metaKey && R && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const c = ch.offsetParent ? ch : page.querySelector("input[type=search]"); if (c) { e.preventDefault(); c.focus(); } } });
 }
 
 /* ---------- navigation ---------- */
 const VUES = { accueil: vueAccueil, fiches: vueFiches, fiche: vueFiche, modifier: vueModifier, carte: vueCarte, journal: vueJournal, note: vueNote, noter: vueNoter, taches: vueTaches, contexte: vueContexte };
 const SECTION = { fiche: "fiches", modifier: "fiches", note: "journal", noter: "journal" };
-const NAV = [["accueil", "Accueil", "accueil"], ["fiches", "Baie", "baie"], ["carte", "Carte", "carte"], ["journal", "Journal", "journal"], ["taches", "Tâches", "taches"], ["contexte", "Vue de l'IA", "oeil"]];
+const NAV = [["accueil", T("Accueil"), "accueil"], ["fiches", T("Baie"), "baie"], ["carte", T("Carte"), "carte"], ["journal", T("Journal"), "journal"], ["taches", T("Tâches"), "taches"], ["contexte", T("Vue de l'IA"), "oeil"]];
 function couverture(vue, id) {
-  $("#titre").textContent = document.title = R.titre;
+  $("#titre").textContent = document.title = R.titre; $(".marque").setAttribute("aria-label", R.titre + ", " + T("Accueil du carnet"));
   const bouge = $("#baie").scrollTop, n = ouvertes().length;
   $("#baie").replaceChildren(...baie()); $("#baie").scrollTop = bouge;
   $("#onglets").replaceChildren(...NAV.map(([v, nom, i]) => el("a", { href: "#/" + v, "aria-current": (SECTION[vue] || vue) === v && "page" }, ico(i), el("span", {}, nom), v === "taches" && n > 0 && el("b", {}, String(n)))));
@@ -475,7 +488,7 @@ async function aller() {
   let id = brut;
   try { id = decodeURIComponent(brut); } catch { /* adresse abîmée : on cherche le texte tel quel */ }
   document.body.dataset.vue = vue; couverture(vue, id);
-  try { await VUES[vue](id); } catch (e) { if (R && tour === passage) montrer(tete("Un problème est survenu", e.message)); }
+  try { await VUES[vue](id); } catch (e) { if (R && tour === passage) montrer(tete(T("Un problème est survenu"), e.message)); }
 }
 async function rafraichir() { recevoir(await api("/api/resume")); await aller(); }
 const demarrer = rafraichir;
@@ -484,7 +497,10 @@ addEventListener("hashchange", async () => {
   try { await rafraichir(); } catch (e) { avis(e.message); }
   scrollTo(0, 0); page.scrollTop = 0; if (R && !page.contains(document.activeElement)) page.focus({ preventScroll: true });
 });
-$("#sortir").append(ico("sortir"), el("span", {}, "Fermer le carnet"));
+$("#sortir").before(choixLangue());
+$("#sortir").title = T("Fermer le carnet"); $(".marque").setAttribute("aria-label", T("Accueil du carnet"));
+$("#baie").setAttribute("aria-label", T("Machines et services")); $("#onglets").setAttribute("aria-label", T("Sections"));
+$("#sortir").append(ico("sortir"), el("span", {}, T("Fermer le carnet")));
 $("#sortir").addEventListener("click", async () => { try { await api("/api/deconnexion", {}); await connexion(); } catch (e) { avis(e.message); } });
 rechercher();
 demarrer().catch((e) => { if (!R && !page.querySelector("form")) montrer(el("p", { class: "erreur" }, e.message)); });

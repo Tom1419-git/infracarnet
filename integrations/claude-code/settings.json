@@ -17,6 +17,13 @@
       "Bash(infracarnet lire:*)",
       "Bash(infracarnet taches:*)",
       "Bash(infracarnet voir:*)",
+      "Bash(infracarnet context:*)",
+      "Bash(infracarnet sheet:*)",
+      "Bash(infracarnet sheets)",
+      "Bash(infracarnet search:*)",
+      "Bash(infracarnet read:*)",
+      "Bash(infracarnet tasks:*)",
+      "Bash(infracarnet look:*)",
       "Bash(infracarnet note:*)"
     ]
   }

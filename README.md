@@ -128,7 +128,7 @@ git clone https://github.com/Tom1419-git/infracarnet.git
 cd infracarnet
 mkdir -p ~/.local/bin
 ln -s "$PWD/bin/infracarnet" ~/.local/bin/infracarnet
-infracarnet init --titre "Mon infra" --nom "Votre prénom"
+infracarnet init --langue fr --titre "Mon infra" --nom "Votre prénom"
 infracarnet web
 ```
 
@@ -137,7 +137,7 @@ Le code à usage unique s'affiche dans le terminal, puis tout se passe comme ci-
 Pour essayer l'exemple, dans un dossier à part que vous pourrez effacer :
 
 ```sh
-infracarnet --dossier ~/essai-carnet init --exemple
+infracarnet --dossier ~/essai-carnet init --langue fr --exemple
 infracarnet --dossier ~/essai-carnet web --port 8766
 ```
 
@@ -171,7 +171,7 @@ Les câbles de la carte viennent de la ligne `liens:` d'une fiche, par exemple `
 
 <img src="docs/telephone.png" alt="Quatre écrans de téléphone : une fiche, le journal, les tâches et la carte, en clair et en sombre" width="100%">
 
-Le thème suit celui de votre appareil.
+Le thème et la langue suivent votre appareil. Les boutons **Français** et **English** sont en bas de la couverture, ou en bas de l'accueil sur téléphone. Ce choix ne concerne que votre navigateur : l'IA et le terminal suivent [la langue du carnet](docs/donnees.md#langue).
 
 ## Au quotidien
 
@@ -205,7 +205,7 @@ Restaurer, revenir à la version d'avant, tous les réglages et l'équivalent sa
 ## Limites connues
 
 - Une seule personne, un seul mot de passe : pas de comptes multiples, pas de connexion unique intégrée.
-- Page et commandes en français seulement.
+- Deux langues : français et anglais. Vos fiches et vos notes ne sont pas traduites, et les noms des fichiers du carnet et des outils MCP restent en français.
 - Pas de Windows en direct : utilisez Docker ou WSL.
 - **Pas encore essayé :** le hook dans une vraie session Claude Code (sa commande est testée), et le texte d'installation ci-dessus avec un assistant.
 

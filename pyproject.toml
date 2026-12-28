@@ -4,18 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "infracarnet"
-description = "Une mémoire d'infra pour les IA : fiches, journal et tâches, en fichiers texte."
+description = "Une mémoire d'infra pour les IA : fiches, journal et tâches, en fichiers texte. Homelab memory for you and your AI."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 dynamic = ["version"]
-classifiers = ["Operating System :: POSIX", "Natural Language :: French"]
+classifiers = ["Operating System :: POSIX", "Natural Language :: French", "Natural Language :: English"]
 
 [project.scripts]
 infracarnet = "infracarnet.cli:lancer"
 
 [tool.setuptools]
-packages = ["infracarnet", "infracarnet.static", "infracarnet.exemple", "infracarnet.exemple.fiches", "infracarnet.exemple.journal"]
+packages = ["infracarnet", "infracarnet.static", "infracarnet.exemple", "infracarnet.exemple.fiches", "infracarnet.exemple.journal",
+  "infracarnet.exemple_en", "infracarnet.exemple_en.fiches", "infracarnet.exemple_en.journal"]
 
 [tool.setuptools.dynamic]
 version = { attr = "infracarnet.__version__" }
