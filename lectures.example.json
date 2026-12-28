@@ -1,0 +1,28 @@
+{
+  "disques": {
+    "titre": "Place libre sur cette machine",
+    "commande": ["df", "-h"]
+  },
+  "memoire": {
+    "titre": "Mémoire de cette machine",
+    "commande": ["free", "-h"]
+  },
+  "conteneurs": {
+    "titre": "Conteneurs Docker et leur état",
+    "commande": ["docker", "ps", "-a", "--format", "table {{.Names}}\t{{.Status}}\t{{.Image}}"]
+  },
+  "logs": {
+    "titre": "Dernières lignes d'un conteneur",
+    "commande": ["docker", "logs", "--tail", "{lignes}", "{conteneur}"],
+    "parametres": { "conteneur": "nom", "lignes": "nombre" }
+  },
+  "service": {
+    "titre": "État d'un service systemd",
+    "commande": ["systemctl", "status", "--no-pager", "-n", "15", "{service}"],
+    "parametres": { "service": ["caddy", "docker"] }
+  },
+  "serveur-etat": {
+    "titre": "État d'une autre machine, par SSH",
+    "commande": ["ssh", "-T", "-o", "BatchMode=yes", "mon-serveur", "uptime; df -h; free -h"]
+  }
+}

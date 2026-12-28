@@ -1,0 +1,23 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "infracarnet contexte", "timeout": 15 }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(infracarnet contexte:*)",
+      "Bash(infracarnet fiche:*)",
+      "Bash(infracarnet fiches)",
+      "Bash(infracarnet chercher:*)",
+      "Bash(infracarnet lire:*)",
+      "Bash(infracarnet taches:*)",
+      "Bash(infracarnet voir:*)",
+      "Bash(infracarnet note:*)"
+    ]
+  }
+}

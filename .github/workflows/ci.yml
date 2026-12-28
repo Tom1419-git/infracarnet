@@ -1,0 +1,50 @@
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests
+      - name: Installation comme paquet, puis exemple
+        run: |
+          pip install .
+          cd "$RUNNER_TEMP"
+          infracarnet --dossier exemple init --exemple
+          infracarnet --dossier exemple contexte
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Démarrage à vide, comme dans le README
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait
+          docker compose logs | grep "Mot de passe"
+      - name: Fiche, note, tâche, recherche, puis redémarrage
+        run: |
+          ic() { docker compose exec -T infracarnet infracarnet "$@"; }
+          ic modele | ic ecrire-fiche mon-serveur
+          echo "Vérifié en CI." | ic note "Premier essai" --fiches mon-serveur
+          ic tache "Une suite" --qui ia < /dev/null
+          ic chercher essai < /dev/null | grep "Journal : 1"
+          mdp=$(docker compose logs --no-log-prefix | sed -n 's/.*une seule fois : //p')
+          curl -fsS -c jar -H 'X-Infracarnet: 1' -d "{\"mot_de_passe\":\"$mdp\"}" http://127.0.0.1:8765/api/connexion
+          docker compose down
+          docker compose up -d --wait
+          ic contexte < /dev/null | tee contexte.txt
+          grep "mon-serveur" contexte.txt && grep "Premier essai" contexte.txt && grep "Une suite" contexte.txt
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | ic mcp | grep ajouter_tache
+          docker compose exec -T infracarnet git -C /donnees log --oneline

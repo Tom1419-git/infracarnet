@@ -1,0 +1,5 @@
+[
+ {"no": 1, "titre": "Acheter un disque de rechange pour le NAS", "note": "Même taille que les deux autres.", "etat": "afaire", "qui": "moi", "fiche": "grenier", "prio": "haute", "cree": "2026-03-14 09:10", "maj": "2026-03-14 09:10"},
+ {"no": 2, "titre": "Vérifier l'accès à Recettes depuis l'extérieur", "note": "", "etat": "attente", "qui": "ia", "fiche": "recettes", "prio": "", "cree": "2026-03-09 20:42", "maj": "2026-03-10 08:00"},
+ {"no": 3, "titre": "Essayer une restauration des photos", "note": "", "etat": "fait", "qui": "ia", "fiche": "photos", "prio": "", "cree": "2026-03-01 18:00", "maj": "2026-03-14 09:05", "fini": "2026-03-14 09:05"}
+]

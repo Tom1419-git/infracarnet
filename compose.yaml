@@ -1,0 +1,24 @@
+name: infracarnet
+services:
+  infracarnet:
+    build: .
+    image: infracarnet
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${INFRACARNET_ECOUTE:-127.0.0.1}:${INFRACARNET_PORT:-8765}:8765"
+    environment:
+      INFRACARNET_TITRE: ${INFRACARNET_TITRE:-}
+      INFRACARNET_NOM: ${INFRACARNET_NOM:-}
+      INFRACARNET_EXEMPLE: ${INFRACARNET_EXEMPLE:-}
+      INFRACARNET_MOT_DE_PASSE: ${INFRACARNET_MOT_DE_PASSE:-}
+      INFRACARNET_HTTPS: ${INFRACARNET_HTTPS:-}
+      TZ: ${TZ:-Europe/Paris}
+    volumes:
+      - donnees:/donnees
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  donnees:
