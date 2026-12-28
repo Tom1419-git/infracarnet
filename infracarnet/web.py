@@ -177,6 +177,11 @@ class Page(BaseHTTPRequestHandler):
             return self._erreur(403, "Demande refusée.")
         n = self.headers.get("Content-Length", "")
         if not n.isdecimal() or len(n) > 9 or int(n) > TAILLE:
+            # Tout lire avant de répondre, dans une limite raisonnable : sinon le navigateur perd le message d'erreur.
+            reste = min(int(n), 20 * TAILLE) if n.isdecimal() and len(n) <= 9 else 0
+            while reste > 0:
+                lu = len(self.rfile.read(min(reste, 65536)))
+                reste = reste - lu if lu else 0
             return self._erreur(413, "Texte trop long.")
         try:
             d = json.loads(self.rfile.read(int(n)) or b"{}")
