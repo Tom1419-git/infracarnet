@@ -6,14 +6,18 @@ permissions:
   contents: read
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 10
     strategy:
+      fail-fast: false
       matrix:
-        python: ["3.9", "3.13"]
+        include:
+          - { machine: ubuntu-24.04, python: "3.9" }
+          - { machine: ubuntu-latest, python: "3.14" }
+          - { machine: macos-latest, python: "3.14" }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests
@@ -27,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Démarrage à vide, comme dans le README
         run: |
           cp .env.example .env
@@ -48,3 +52,12 @@ jobs:
           grep "mon-serveur" contexte.txt && grep "Premier essai" contexte.txt && grep "Une suite" contexte.txt
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | ic mcp | grep ajouter_tache
           docker compose exec -T infracarnet git -C /donnees log --oneline
+      - name: Sauvegarde, effacement, restauration
+        run: |
+          docker compose exec -T infracarnet tar cz -C /donnees . > carnet.tgz
+          docker compose down -v
+          docker compose up -d --wait
+          ! docker compose exec -T infracarnet infracarnet contexte < /dev/null | grep "Premier essai"
+          docker compose exec -T infracarnet tar xz -C /donnees < carnet.tgz
+          docker compose exec -T infracarnet infracarnet contexte < /dev/null | grep "Premier essai"
+          docker compose exec -T infracarnet infracarnet note "Après restauration" < /dev/null
