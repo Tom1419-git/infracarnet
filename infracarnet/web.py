@@ -20,11 +20,12 @@ from .masque import masquer
 
 STATIQUE = Path(__file__).parent / "static"
 PAGES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css"), "/icone.svg": ("icone.svg", "image/svg+xml"),
-         "/icone-180.png": ("icone-180.png", "image/png")}
+         "/icone-180.png": ("icone-180.png", "image/png"), "/spirale.svg": ("spirale.svg", "image/svg+xml"), "/spirale-h.svg": ("spirale-h.svg", "image/svg+xml"),
+         "/gabarito.woff2": ("gabarito.woff2", "font/woff2"), "/literata.woff2": ("literata.woff2", "font/woff2")}
 DUREE = 30 * 86400
 TAILLE = 500_000
 ENTETES = {
-    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
     "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
 }
 
@@ -118,7 +119,7 @@ class Page(BaseHTTPRequestHandler):
         if not isinstance(corps, bytes):
             corps = json.dumps(corps, ensure_ascii=False).encode()
         self.send_response(code)
-        for k, v in [("Content-Type", genre if genre == "image/png" else genre + "; charset=utf-8"), ("Content-Length", str(len(corps))), *ENTETES.items(), *plus]:
+        for k, v in [("Content-Type", genre if genre in ("image/png", "font/woff2") else genre + "; charset=utf-8"), ("Content-Length", str(len(corps))), *{**ENTETES, **dict(plus)}.items()]:
             self.send_header(k, v)
         self.end_headers()
         if self.command != "HEAD":
@@ -165,7 +166,7 @@ class Page(BaseHTTPRequestHandler):
         q = dict(parse_qsl(u.query))
         if u.path in PAGES:
             nom, genre = PAGES[u.path]
-            return self._rendre(200, (STATIQUE / nom).read_bytes(), genre)
+            return self._rendre(200, (STATIQUE / nom).read_bytes(), genre, [("Cache-Control", "max-age=604800")] if genre == "font/woff2" else ())
         if u.path == "/sante":
             return self._rendre(200, {"ok": True})
         if u.path == "/api/etat":

@@ -27,6 +27,7 @@ jobs:
           cd "$RUNNER_TEMP"
           infracarnet --dossier exemple init --exemple
           infracarnet --dossier exemple contexte
+          python -c "from infracarnet import web; assert all((web.STATIQUE / f).is_file() for f, _ in web.PAGES.values())"
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -82,6 +83,8 @@ jobs:
           docker compose down
           docker compose up -d --wait
           if docker compose logs | grep -q "Code à usage unique"; then exit 1; fi
+          echo "$mdp-change" | ic mot-de-passe
+          poster connexion "{\"mot_de_passe\":\"$mdp-change\"}"
           ic contexte < /dev/null | tee contexte.txt
           grep "mon-serveur" contexte.txt && grep "Premier essai" contexte.txt && grep "Une suite" contexte.txt
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | ic mcp | grep ajouter_tache

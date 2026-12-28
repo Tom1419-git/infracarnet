@@ -1,58 +1,104 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banniere-sombre.png">
+  <img src="docs/banniere-clair.png" alt="Infracarnet. La mémoire de votre infra, pour vous et pour votre IA." width="100%">
+</picture>
+
 **[Read this in English](README.en.md)**
 
-<img src="docs/logo.svg" alt="" width="96">
+[![Tests](https://github.com/Tom1419-git/infracarnet/actions/workflows/ci.yml/badge.svg)](https://github.com/Tom1419-git/infracarnet/actions/workflows/ci.yml)
+[![Licence MIT](https://img.shields.io/badge/Licence-MIT-2456c7)](LICENSE)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2456c7)](#à-la-main-avec-docker)
 
-# Infracarnet
+Une IA qui vous aide sur votre serveur repart de zéro à chaque session : elle redemande tout, ou invente une adresse. **Infracarnet est le carnet qu'elle lit en arrivant et remplit en partant.** Vous lisez la même chose dans une page web, faite pour toute personne qui a un serveur à la maison ou en location.
 
-**Une mémoire d'infra pour les IA.** Vos machines, vos services, ce qui a été fait et ce qui reste à faire, dans de simples fichiers texte. Votre IA les lit au début de chaque session et y note son travail à la fin. Vous lisez la même chose dans une page web.
+Tout reste chez vous, dans de simples fichiers texte. Aucune base de données, aucun compte, aucun envoi vers Internet.
 
-![La page des fiches, avec l'infra d'exemple](docs/apercu.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/apercu-sombre.png">
+  <img src="docs/apercu-clair.png" alt="L'accueil sur ordinateur et sur téléphone : tâches à faire, services arrêtés exprès et derniers travaux" width="100%">
+</picture>
 
-## Pourquoi
+<sub>Toutes les captures montrent l'infra d'exemple, entièrement inventée.</sub>
 
-Une IA qui vous aide sur votre serveur repart de zéro à chaque session. Elle redemande tout, ou invente une adresse. Avec Infracarnet, elle commence en sachant :
+## Ce qu'il y a dedans
 
-- ce qui existe et à quoi ça sert (les **fiches**) ;
-- ce qui a déjà été fait, et comment revenir en arrière (le **journal**) ;
-- ce qui reste à faire, et pour qui (les **tâches**) ;
-- vos **règles**, par exemple « ne redémarre jamais ça » ;
-- ce qu'elle peut aller regarder elle-même, sans rien pouvoir modifier par ce chemin (les **lectures autorisées**).
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/vue-fiche.png" alt="La fiche d'une machine, avec son adresse, ses services et sa sauvegarde" width="100%"><br><b>Des fiches</b><br>Une par machine ou service : à quoi ça sert, comment y accéder, ce qu'il faut savoir.</td>
+    <td width="50%" valign="top"><img src="docs/vue-carte.png" alt="La carte : des machines reliées par des câbles" width="100%"><br><b>Une carte</b><br>Des câbles entre ce qui dépend de quoi. On peut n'en garder qu'une machine.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/vue-journal.png" alt="Le journal, avec une note ouverte et sa marche arrière" width="100%"><br><b>Un journal</b><br>Ce qui a été fait, ce qui a été vérifié, et comment revenir en arrière.</td>
+    <td width="50%" valign="top"><img src="docs/vue-taches.png" alt="Les tâches, rangées par état" width="100%"><br><b>Des tâches</b><br>Pour vous ou pour une IA, avec leur priorité.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/vue-arret.png" alt="Une fiche avec le bandeau : arrêté exprès, ne pas redémarrer" width="100%"><br><b>Des arrêts voulus</b><br>Ce qui est éteint exprès est marqué, pour que personne ne le rallume.</td>
+    <td width="50%" valign="top"><img src="docs/vue-ia.png" alt="Le texte donné à l'IA au début de chaque session" width="100%"><br><b>La vue de l'IA</b><br>Exactement ce que votre IA reçoit, à relire ou à copier.</td>
+  </tr>
+</table>
 
-Aucune base de données, aucun compte, aucun envoi vers Internet. Vos données restent dans un dossier que vous pouvez ouvrir avec un éditeur de texte.
+Les voyants montrent ce qui est **écrit** dans le carnet. Infracarnet ne surveille pas vos machines.
 
 ## Installer
 
-Deux façons. Choisissez **A** si vous utilisez une IA dans le terminal de cette machine (Claude Code, Codex...). Choisissez **B** si vous préférez tout faire tourner dans Docker.
+Deux chemins, au choix :
 
-### A. Sans Docker (Linux ou macOS)
+| | Pour qui |
+|---|---|
+| **[Avec votre IA](#avec-votre-ia)** | Vous avez un assistant qui peut lancer des commandes sur la machine. Il pose les questions, vous décidez. |
+| **[À la main](#à-la-main-avec-docker)** | Vous préférez taper cinq commandes vous-même. |
 
-Il faut `git` et Python 3.9 ou plus récent. Rien d'autre.
+### Avec votre IA
 
-```sh
-git clone https://github.com/Tom1419-git/infracarnet.git
-cd infracarnet
-mkdir -p ~/.local/bin
-ln -s "$PWD/bin/infracarnet" ~/.local/bin/infracarnet
-infracarnet init --titre "Mon infra" --nom "Votre prénom"
+Copiez ce texte dans votre assistant, quel qu'il soit :
+
+```text
+Aide-moi à installer Infracarnet sur mon infra :
+https://github.com/Tom1419-git/infracarnet
+
+1. Lis d'abord README.md, docs/donnees.md, docs/ia.md, compose.yaml et .env.example
+   dans ce dépôt. Appuie-toi sur eux, n'invente ni commande ni réglage.
+
+2. Regarde ce que tu peux voir sans rien modifier, puis pose-moi tes questions une
+   par une, en attendant chaque réponse :
+   - sur quelle machine et quel système ;
+   - Docker et Docker Compose sont-ils là, ou faut-il l'installation dans le
+     terminal ;
+   - dans quel dossier ;
+   - le port 8765 est-il libre ;
+   - la page doit-elle s'ouvrir seulement depuis cette machine, ou depuis un autre
+     appareil ; dans ce cas, par un tunnel, un réseau privé, ou un domaine avec un
+     proxy HTTPS ;
+   - ai-je déjà un proxy ou une connexion unique à placer devant ;
+   - quels services tournent déjà et ne doivent pas être touchés ;
+   - où vont mes sauvegardes.
+
+3. Résume ton plan : commandes, fichiers créés, port ouvert, et comment tout
+   annuler. Attends mon accord avant la première modification.
+
+Règles :
+- Ne touche pas à mes services existants. Si un fichier existant doit changer,
+  montre-moi le changement et copie l'ancien d'abord.
+- N'ouvre rien sur Internet et ne change pas mon pare-feu sans me le demander.
+- Ne me demande jamais de coller un mot de passe, une clé ou un code ici. Le code du
+  premier démarrage, je le lis moi-même avec la commande que tu me donnes, et je
+  choisis le mot de passe dans la page.
+- Ne lance jamais « docker compose down -v » : cette commande efface les données.
+
+4. À la fin, vérifie : le service répond sur /sante, la page demande bien un mot de
+   passe, le carnet est toujours là après un redémarrage, et une sauvegarde peut
+   être faite. Dis-moi ce qui n'a pas été vérifié.
+
+5. Propose ensuite de te brancher au carnet (docs/ia.md) et d'écrire ma première
+   fiche. Termine par la marche à suivre pour mettre à jour, sauvegarder et tout
+   désinstaller.
 ```
 
-Si la dernière ligne répond `command not found`, le dossier `~/.local/bin` n'est pas dans votre `PATH`. Ajoutez cette ligne à la fin de `~/.bashrc` ou `~/.zshrc`, puis ouvrez un nouveau terminal :
+Ce texte n'a pas encore été essayé de bout en bout avec un assistant. Les commandes qu'il utilise, elles, sont testées. S'il se trompe, ouvrez un ticket.
 
-```sh
-export PATH="$HOME/.local/bin:$PATH"
-```
+### À la main, avec Docker
 
-Ouvrez ensuite la page web :
-
-```sh
-infracarnet web
-```
-
-Un code à usage unique s'affiche dans le terminal. Ouvrez <http://localhost:8765>, recopiez ce code et choisissez votre mot de passe. `Ctrl+C` l'arrête ; la commande et les IA marchent même quand la page est fermée.
-
-Mot de passe oublié, ou à changer : `infracarnet mot-de-passe`.
-
-### B. Avec Docker
+Il faut `git` et Docker avec Compose.
 
 ```sh
 git clone https://github.com/Tom1419-git/infracarnet.git
@@ -62,145 +108,90 @@ docker compose up -d --build
 docker compose logs
 ```
 
-La dernière commande affiche un code à usage unique. Ouvrez <http://localhost:8765>, recopiez ce code et choisissez votre mot de passe. Pour fixer votre titre, votre prénom ou le mot de passe à l'avance, modifiez `.env` **avant** le premier démarrage.
+1. La dernière commande affiche un **code à usage unique**.
+2. Ouvrez <http://localhost:8765>. Vous devez voir un carnet bleu fermé, avec « Bienvenue ».
+3. Recopiez le code et choisissez votre mot de passe. Le carnet s'ouvre, vide, et propose d'écrire la première fiche.
 
-Dans la suite, chaque commande `infracarnet ...` s'écrit alors, depuis ce dossier :
+Pour découvrir avec une infra inventée déjà remplie, mettez `INFRACARNET_EXEMPLE=oui` dans `.env` **avant** le premier démarrage. Votre titre et votre prénom se règlent au même endroit.
+
+Dans la suite, chaque commande `infracarnet ...` s'écrit alors, depuis ce dossier : `docker compose exec -T infracarnet infracarnet ...`
+
+<details>
+<summary><b>Sans Docker, dans le terminal (Linux ou macOS)</b></summary>
+
+<br>
+
+Le plus simple si votre IA travaille dans le terminal de cette machine. Il faut `git` et Python 3.9 ou plus récent. Rien d'autre.
 
 ```sh
-docker compose exec -T infracarnet infracarnet ...
+git clone https://github.com/Tom1419-git/infracarnet.git
+cd infracarnet
+mkdir -p ~/.local/bin
+ln -s "$PWD/bin/infracarnet" ~/.local/bin/infracarnet
+infracarnet init --titre "Mon infra" --nom "Votre prénom"
+infracarnet web
 ```
 
-### Découvrir avec un exemple
+Le code à usage unique s'affiche dans le terminal, puis tout se passe comme ci-dessus. `Ctrl+C` arrête la page ; la commande et les IA marchent même quand elle est fermée.
 
-Une infra entièrement inventée, dans un dossier à part :
+Pour essayer l'exemple, dans un dossier à part que vous pourrez effacer :
 
 ```sh
 infracarnet --dossier ~/essai-carnet init --exemple
-infracarnet --dossier ~/essai-carnet contexte
 infracarnet --dossier ~/essai-carnet web --port 8766
 ```
 
-Pour la supprimer, effacez `~/essai-carnet`.
-
-## Premiers pas
-
-Créez une fiche pour votre machine principale. Dans la page web : **Nouvelle fiche**. Ou dans le terminal :
-
-```sh
-infracarnet modele > fiche.md
-```
-
-Modifiez `fiche.md`, puis :
-
-```sh
-infracarnet ecrire-fiche mon-serveur --fichier fiche.md
-echo "Installé et vérifié." | infracarnet note "Carnet installé" --fiches mon-serveur --auteur "Moi"
-infracarnet tache "Essayer une restauration" --fiche mon-serveur
-infracarnet chercher installé
-infracarnet contexte
-```
-
-La dernière commande montre exactement ce que votre IA recevra. Vous pouvez aussi demander à votre IA de remplir les premières fiches : elle le fait bien si elle a accès à la machine.
-
-Toutes les commandes : `infracarnet --help`.
+</details>
 
 ## Brancher votre IA
 
-### Claude Code
-
-Le résumé se charge tout seul au début de chaque session grâce à un hook.
-
-1. Copiez [`integrations/claude-code/settings.json`](integrations/claude-code/settings.json) dans `.claude/settings.json` du dossier où vous travaillez, ou dans `~/.claude/settings.json` pour tous vos dossiers. Si ce fichier existe déjà, ajoutez-y seulement les parties `hooks` et `permissions`.
-2. Copiez [`integrations/claude-code/CLAUDE.md`](integrations/claude-code/CLAUDE.md) dans le même dossier de travail, sous le nom `CLAUDE.md`, et adaptez-le.
-3. Ouvrez une nouvelle session et demandez : « Que sais-tu de mon infra ? »
-
-Pas encore essayé : la commande du hook est testée et donne le bon texte, mais le hook n'a pas été essayé dans une vraie session Claude Code. Si l'IA ne sait rien à l'étape 3, ouvrez un ticket sur GitHub.
-
-Les permissions de l'exemple laissent l'IA lire le carnet et ajouter des notes sans demander. Modifier une fiche ou une tâche demande toujours votre accord.
-
-Avec Docker, remplacez la commande du hook par celle-ci, avec le bon chemin :
-
-```
-docker compose -f /chemin/vers/infracarnet/compose.yaml exec -T infracarnet infracarnet contexte
-```
-
-### Les autres IA, par MCP
-
-Infracarnet est aussi un serveur MCP, le protocole que comprennent beaucoup d'assistants. La plupart acceptent cette forme :
-
-```json
-{
-  "mcpServers": {
-    "infracarnet": { "command": "infracarnet", "args": ["mcp"] }
-  }
-}
-```
-
-Pour une IA qui doit lire sans rien écrire : `"args": ["mcp", "--lecture-seule"]`.
-
-Avec Docker : `"command": "docker"` et `"args": ["compose", "-f", "/chemin/vers/infracarnet/compose.yaml", "exec", "-T", "infracarnet", "infracarnet", "mcp"]`.
-
-Si le carnet est sur une autre machine : `"command": "ssh"` et `"args": ["ma-machine", "infracarnet", "mcp"]`. En cas de `command not found`, donnez le chemin complet de `infracarnet` sur cette machine.
-
-### Une IA sans intégration
-
-Page web, **Vue de l'IA**, **Copier**, et collez le texte dans la discussion.
-
-## Les lectures autorisées
-
-Vérifier l'état d'un service ne devrait pas demander un accès complet. Vous écrivez une liste de lectures, l'IA choisit dedans. Sans ce fichier, il n'y en a aucune.
-
-Copiez [`lectures.example.json`](lectures.example.json) dans `~/.infracarnet/lectures.json` et gardez seulement ce qui vous sert :
-
-```json
-{
-  "logs": {
-    "titre": "Dernières lignes d'un conteneur",
-    "commande": ["docker", "logs", "--tail", "{lignes}", "{conteneur}"],
-    "parametres": { "conteneur": "nom", "lignes": "nombre" }
-  }
-}
-```
-
-```sh
-infracarnet voir                  # la liste
-infracarnet voir logs caddy 50    # une lecture
-```
-
-- `"nom"` accepte lettres, chiffres, point, tiret, `_` et `@`. `"nombre"` va de 1 à 999. Une liste comme `["caddy", "docker"]` n'accepte que ces valeurs.
-- La commande est lancée sans shell. Pour regarder une autre machine, utilisez `ssh`, comme dans l'exemple.
-- **C'est vous qui garantissez que chaque commande ne fait que lire.** Infracarnet lance ce que vous avez écrit dans la liste.
-- Cette liste ne retire rien à une IA qui a déjà un terminal. Elle lui donne un chemin sûr, que vous pouvez autoriser sans qu'elle demande à chaque fois. Limitez le reste avec les permissions de votre IA.
-- Avec Docker, les lectures tournent dans le conteneur et ne voient pas votre machine. Pour cette fonction, préférez l'installation A.
-
-## Vos données
-
-| Fichier | Contenu |
+| Votre assistant | Comment |
 |---|---|
-| `regles.md` | vos règles, données à l'IA en premier |
-| `fiches/<id>.md` | une machine, un service ou un sujet |
-| `journal/<id>.md` | une note par travail fait |
-| `taches.json` | les tâches |
-| `config.json` | le titre et votre prénom |
-| `lectures.json` | les lectures autorisées |
+| Claude Code | le résumé se charge tout seul au début de chaque session, par un hook |
+| Un assistant qui parle MCP | `infracarnet mcp`, avec un mode lecture seule |
+| N'importe quel autre | page **Vue de l'IA**, bouton **Copier**, puis collez |
 
-Le dossier est `~/.infracarnet`, ou celui de la variable `INFRACARNET_DIR`. Tout se modifie aussi à la main. Si `git` est installé, chaque changement fait par Infracarnet est gardé dans un historique local : `git -C ~/.infracarnet log`.
+Les réglages à recopier et les **lectures autorisées** (laisser l'IA vérifier l'état d'un service, sans lui donner de commande libre) sont dans **[docs/ia.md](docs/ia.md)**.
 
-**Sauvegarder.** Installation A : copiez le dossier `~/.infracarnet`. Avec Docker :
+## Premiers pas
 
-```sh
-docker compose exec -T infracarnet tar cz -C /donnees . > carnet.tgz
-```
-
-**Restaurer avec Docker**, dans une installation neuve et vide :
+Dans la page : **Baie**, puis **Nouvelle fiche**. Ou dans le terminal :
 
 ```sh
-docker compose exec -T infracarnet tar xz -C /donnees < carnet.tgz
+infracarnet modele > fiche.md          # à modifier, puis :
+infracarnet ecrire-fiche mon-serveur --fichier fiche.md
+echo "Installé et vérifié." | infracarnet note "Carnet installé" --fiches mon-serveur --auteur "Moi"
+infracarnet tache "Essayer une restauration" --fiche mon-serveur
+infracarnet contexte                   # exactement ce que votre IA recevra
 ```
 
-**Mettre à jour.** `git pull`, puis avec Docker `docker compose up -d --build`. Vos données ne sont pas dans le dossier du code.
+Les câbles de la carte viennent de la ligne `liens:` d'une fiche, par exemple `liens: photos > stockage`. Toutes les commandes : `infracarnet --help`.
 
-**Désinstaller.** Installation A : supprimez `~/.local/bin/infracarnet` et le dossier cloné, puis `~/.infracarnet` si vous ne voulez plus vos données. Avec Docker : `docker compose down`. Attention, `docker compose down -v` efface aussi vos données.
+## Sur téléphone, en clair ou en sombre
+
+<img src="docs/telephone.png" alt="Quatre écrans de téléphone : une fiche, le journal, les tâches et la carte, en clair et en sombre" width="100%">
+
+Le thème suit celui de votre appareil.
+
+## Au quotidien
+
+| | Avec Docker |
+|---|---|
+| **Sauvegarder** | `docker compose exec -T infracarnet tar cz -C /donnees . > carnet.tgz` |
+| **Mettre à jour** | `git pull`, puis `docker compose up -d --build` |
+| **Changer le mot de passe** | `docker compose exec infracarnet infracarnet mot-de-passe` |
+
+Restaurer, revenir à la version d'avant, tous les réglages et l'équivalent sans Docker : **[docs/donnees.md](docs/donnees.md)**.
+
+### En cas de problème
+
+| Ce que vous voyez | Quoi faire |
+|---|---|
+| `infracarnet: command not found` | Ajoutez `export PATH="$HOME/.local/bin:$PATH"` à la fin de `~/.bashrc` ou `~/.zshrc`, puis ouvrez un nouveau terminal. |
+| Le port est déjà pris | Changez `INFRACARNET_PORT` dans `.env`, ou lancez `infracarnet web --port 8766`. |
+| Le code du premier démarrage est refusé | Il change à chaque démarrage : prenez le dernier affiché par `docker compose logs`. |
+| Mot de passe oublié | Choisissez-en un nouveau avec la commande `mot-de-passe` ci-dessus. |
+| La connexion ne tient pas | `INFRACARNET_HTTPS=oui` demande une vraie adresse en `https`. Sans proxy HTTPS, laissez `non`. |
 
 ## Sécurité
 
@@ -213,9 +204,10 @@ docker compose exec -T infracarnet tar xz -C /donnees < carnet.tgz
 
 ## Limites connues
 
-- Une seule personne, un seul mot de passe : pas de comptes multiples.
-- Interface en français seulement.
+- Une seule personne, un seul mot de passe : pas de comptes multiples, pas de connexion unique intégrée.
+- Page et commandes en français seulement.
 - Pas de Windows en direct : utilisez Docker ou WSL.
+- **Pas encore essayé :** le hook dans une vraie session Claude Code (sa commande est testée), et le texte d'installation ci-dessus avec un assistant.
 
 ## Développer
 
@@ -223,8 +215,8 @@ docker compose exec -T infracarnet tar xz -C /donnees < carnet.tgz
 python3 -m unittest discover -s tests
 ```
 
-Python standard, aucune dépendance. Les tests tournent aussi à chaque envoi sur GitHub, avec un démarrage Docker complet.
+Python standard, aucune dépendance. À chaque envoi, GitHub relance les tests sur Linux et macOS, un démarrage Docker complet avec sauvegarde et restauration, et une recherche de secrets dans tout l'historique.
 
 ## Licence
 
-[MIT](LICENSE) : utilisez, modifiez et partagez librement, en gardant la mention de licence.
+[MIT](LICENSE) : utilisez, modifiez et partagez librement, en gardant la mention de licence. Les polices [Gabarito](infracarnet/static/OFL-gabarito.txt) et [Literata](infracarnet/static/OFL-literata.txt) sont livrées avec le projet, sous licence SIL Open Font License 1.1.

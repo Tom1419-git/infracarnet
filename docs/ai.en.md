@@ -1,0 +1,70 @@
+# Connect your AI
+
+**[Lire en français](ia.md)** · [Back to the README](../README.en.md)
+
+## Claude Code
+
+A hook loads the summary by itself at the start of every session.
+
+1. Copy [`integrations/claude-code/settings.json`](../integrations/claude-code/settings.json) to `.claude/settings.json` in the folder you work in, or to `~/.claude/settings.json` for all your folders. If that file already exists, only add the `hooks` and `permissions` parts to it.
+2. Copy [`integrations/claude-code/CLAUDE.en.md`](../integrations/claude-code/CLAUDE.en.md) to the same working folder, under the name `CLAUDE.md`, and adapt it.
+3. Open a new session and ask: "What do you know about my infrastructure?"
+
+Not tried yet: the hook's command is tested and gives the right text, but the hook has not been tried in a real Claude Code session. If the AI knows nothing at step 3, please open an issue on GitHub.
+
+The permissions in the example let the AI read the notebook and add notes without asking. Changing a sheet or a task always needs your approval.
+
+With Docker, replace the hook's command with this one, using the right path:
+
+```
+docker compose -f /path/to/infracarnet/compose.yaml exec -T infracarnet infracarnet contexte
+```
+
+## Other AIs, through MCP
+
+Infracarnet is also an MCP server, the protocol many assistants understand. Most accept this form:
+
+```json
+{
+  "mcpServers": {
+    "infracarnet": { "command": "infracarnet", "args": ["mcp"] }
+  }
+}
+```
+
+For an AI that must read without writing anything: `"args": ["mcp", "--lecture-seule"]`.
+
+With Docker: `"command": "docker"` and `"args": ["compose", "-f", "/path/to/infracarnet/compose.yaml", "exec", "-T", "infracarnet", "infracarnet", "mcp"]`.
+
+If the notebook is on another machine: `"command": "ssh"` and `"args": ["my-machine", "infracarnet", "mcp"]`. If you get `command not found`, give the full path of `infracarnet` on that machine.
+
+## An AI without any integration
+
+In the web page, open **Vue de l'IA** (what the AI sees), click **Copier** (copy), and paste the text into the conversation.
+
+## Allowed reads
+
+Checking the state of a service should not require full access. You write a list of reads, the AI picks from it. Without this file, there are none.
+
+Copy [`lectures.example.json`](../lectures.example.json) to `~/.infracarnet/lectures.json` and keep only what you need:
+
+```json
+{
+  "logs": {
+    "titre": "Last lines of a container",
+    "commande": ["docker", "logs", "--tail", "{lignes}", "{conteneur}"],
+    "parametres": { "conteneur": "nom", "lignes": "nombre" }
+  }
+}
+```
+
+```sh
+infracarnet voir                  # the list
+infracarnet voir logs caddy 50    # one read
+```
+
+- `"nom"` (a name) accepts letters, digits, dot, dash, `_` and `@`. `"nombre"` (a number) goes from 1 to 999. A list such as `["caddy", "docker"]` only accepts those values.
+- The command runs without a shell. To look at another machine, use `ssh`, as in the example file.
+- **You are the one who guarantees that each command only reads.** Infracarnet runs what you wrote in the list.
+- This list takes nothing away from an AI that already has a terminal. It gives it a safe path, which you can allow without being asked each time. Limit the rest with your AI's own permissions.
+- With Docker, reads run inside the container and cannot see your machine. For this feature, prefer the terminal install.

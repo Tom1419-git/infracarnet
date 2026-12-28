@@ -1,11 +1,12 @@
 ---
 nom: Recettes
 zone: Services
-resume: Carnet de recettes de la maison.
+resume: Le carnet de recettes de la maison.
+icone: livre
 acces: https://recettes.example.org
 parent: tilleul
-sauvegarde: avec tilleul
-ordre: 40
+sauvegarde: Avec Tilleul
+ordre: 30
 ---
 
 La base est un seul fichier SQLite, dans `/srv/recettes/data`.

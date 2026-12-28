@@ -2,11 +2,11 @@
 nom: Phare
 zone: Internet
 resume: Petit serveur loué. Prévient quand la maison ne répond plus.
+icone: nuage
 ip: 203.0.113.7
 acces: ssh phare
 services: surveillance
-liens: phare > tilleul
-ordre: 50
+ordre: 120
 ---
 
-Une sonde toutes les cinq minutes. Il n'héberge rien d'important : il peut être réinstallé sans sauvegarde.
+Une sonde toutes les cinq minutes. Peut être réinstallé sans sauvegarde.

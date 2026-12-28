@@ -1,0 +1,70 @@
+# Brancher votre IA
+
+**[Read this in English](ai.en.md)** · [Retour au README](../README.md)
+
+## Claude Code
+
+Le résumé se charge tout seul au début de chaque session grâce à un hook.
+
+1. Copiez [`integrations/claude-code/settings.json`](../integrations/claude-code/settings.json) dans `.claude/settings.json` du dossier où vous travaillez, ou dans `~/.claude/settings.json` pour tous vos dossiers. Si ce fichier existe déjà, ajoutez-y seulement les parties `hooks` et `permissions`.
+2. Copiez [`integrations/claude-code/CLAUDE.md`](../integrations/claude-code/CLAUDE.md) dans le même dossier de travail, sous le nom `CLAUDE.md`, et adaptez-le.
+3. Ouvrez une nouvelle session et demandez : « Que sais-tu de mon infra ? »
+
+Pas encore essayé : la commande du hook est testée et donne le bon texte, mais le hook n'a pas été essayé dans une vraie session Claude Code. Si l'IA ne sait rien à l'étape 3, ouvrez un ticket sur GitHub.
+
+Les permissions de l'exemple laissent l'IA lire le carnet et ajouter des notes sans demander. Modifier une fiche ou une tâche demande toujours votre accord.
+
+Avec Docker, remplacez la commande du hook par celle-ci, avec le bon chemin :
+
+```
+docker compose -f /chemin/vers/infracarnet/compose.yaml exec -T infracarnet infracarnet contexte
+```
+
+## Les autres IA, par MCP
+
+Infracarnet est aussi un serveur MCP, le protocole que comprennent beaucoup d'assistants. La plupart acceptent cette forme :
+
+```json
+{
+  "mcpServers": {
+    "infracarnet": { "command": "infracarnet", "args": ["mcp"] }
+  }
+}
+```
+
+Pour une IA qui doit lire sans rien écrire : `"args": ["mcp", "--lecture-seule"]`.
+
+Avec Docker : `"command": "docker"` et `"args": ["compose", "-f", "/chemin/vers/infracarnet/compose.yaml", "exec", "-T", "infracarnet", "infracarnet", "mcp"]`.
+
+Si le carnet est sur une autre machine : `"command": "ssh"` et `"args": ["ma-machine", "infracarnet", "mcp"]`. En cas de `command not found`, donnez le chemin complet de `infracarnet` sur cette machine.
+
+## Une IA sans intégration
+
+Page web, **Vue de l'IA**, **Copier**, et collez le texte dans la discussion.
+
+## Les lectures autorisées
+
+Vérifier l'état d'un service ne devrait pas demander un accès complet. Vous écrivez une liste de lectures, l'IA choisit dedans. Sans ce fichier, il n'y en a aucune.
+
+Copiez [`lectures.example.json`](../lectures.example.json) dans `~/.infracarnet/lectures.json` et gardez seulement ce qui vous sert :
+
+```json
+{
+  "logs": {
+    "titre": "Dernières lignes d'un conteneur",
+    "commande": ["docker", "logs", "--tail", "{lignes}", "{conteneur}"],
+    "parametres": { "conteneur": "nom", "lignes": "nombre" }
+  }
+}
+```
+
+```sh
+infracarnet voir                  # la liste
+infracarnet voir logs caddy 50    # une lecture
+```
+
+- `"nom"` accepte lettres, chiffres, point, tiret, `_` et `@`. `"nombre"` va de 1 à 999. Une liste comme `["caddy", "docker"]` n'accepte que ces valeurs.
+- La commande est lancée sans shell. Pour regarder une autre machine, utilisez `ssh`, comme dans l'exemple.
+- **C'est vous qui garantissez que chaque commande ne fait que lire.** Infracarnet lance ce que vous avez écrit dans la liste.
+- Cette liste ne retire rien à une IA qui a déjà un terminal. Elle lui donne un chemin sûr, que vous pouvez autoriser sans qu'elle demande à chaque fois. Limitez le reste avec les permissions de votre IA.
+- Avec Docker, les lectures tournent dans le conteneur et ne voient pas votre machine. Pour cette fonction, préférez l'installation dans le terminal.

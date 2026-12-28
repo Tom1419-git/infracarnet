@@ -14,6 +14,7 @@ MODELE = """---
 nom: Mon serveur
 zone: Maison
 resume: Une phrase : à quoi il sert.
+icone: serveur
 ip: 192.0.2.10
 acces: ssh mon-serveur
 parent:

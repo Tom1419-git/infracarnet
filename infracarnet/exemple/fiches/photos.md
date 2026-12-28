@@ -1,12 +1,13 @@
 ---
 nom: Photos
 zone: Services
-resume: Galerie de photos partagée avec la famille.
+resume: Galerie partagée avec la famille.
+icone: photo
 acces: https://photos.example.org
 parent: tilleul
 liens: photos > grenier
-sauvegarde: avec tilleul
-ordre: 30
+sauvegarde: Avec Tilleul
+ordre: 20
 ---
 
-Les photos sont sur `grenier`. Si le NAS est éteint, la galerie s'ouvre mais les images manquent.
+Les originaux sont sur Grenier. Si le NAS est éteint, la galerie s'ouvre mais les images manquent.
