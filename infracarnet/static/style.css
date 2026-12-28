@@ -1,23 +1,24 @@
 :root {
   color-scheme: light dark;
-  --fond: #f6f3ec; --carte: #fffdf8; --texte: #23281f; --doux: #5f6658; --trait: #d9d4c6;
-  --accent: #1f5c4d; --sur-accent: #fff; --alerte: #9a3d1c;
+  --fond: #f5f7fc; --carte: #fff; --texte: #141c30; --doux: #56607a; --trait: #d5dbea;
+  --accent: #2456c7; --sur-accent: #fff; --voyant: #ff7a3d; --alerte: #b3400e;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --fond: #171a17; --carte: #20241f; --texte: #e8e6dd; --doux: #a7ad9f; --trait: #3a4038; --accent: #86c5b1; --sur-accent: #10201b; --alerte: #f0a27f; }
+  :root { --fond: #0f1524; --carte: #18213a; --texte: #e8ecf7; --doux: #a3aecb; --trait: #2f3b5c; --accent: #8fb0ff; --sur-accent: #0f1524; --alerte: #ff9a68; }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--fond); color: var(--texte); font: 16px/1.55 system-ui, sans-serif; }
 a { color: var(--accent); }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.4rem; padding: .8rem 1.2rem; border-bottom: 1px solid var(--trait); }
-.titre { font: 600 1.15rem Georgia, serif; color: var(--texte); text-decoration: none; }
+.titre { display: flex; align-items: center; gap: .55rem; font-weight: 750; font-size: 1.15rem; letter-spacing: -.02em; color: var(--texte); text-decoration: none; }
+.titre img { width: 30px; height: 30px; flex: none; }
 nav { display: flex; gap: .2rem; flex: 1; }
 nav a { padding: .4rem .7rem; border-radius: 6px; text-decoration: none; color: var(--doux); white-space: nowrap; }
-nav a[aria-current] { color: var(--accent); font-weight: 600; box-shadow: inset 0 -2px var(--accent); border-radius: 0; }
+nav a[aria-current] { color: var(--accent); font-weight: 600; box-shadow: inset 0 -3px var(--voyant); border-radius: 0; }
 main { max-width: 62rem; margin: 0 auto; padding: 1.4rem 1.2rem 5rem; outline: none; }
-h1 { font: 600 1.7rem/1.2 Georgia, serif; margin: 0 0 .4rem; }
-h2 { font: 600 1.15rem Georgia, serif; margin: 1.8rem 0 .6rem; }
+h1 { font-size: 1.7rem; font-weight: 750; line-height: 1.2; letter-spacing: -.025em; margin: 0 0 .4rem; }
+h2 { font-size: 1.12rem; font-weight: 700; letter-spacing: -.01em; margin: 1.8rem 0 .6rem; }
 h3 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
 .barre { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
 .doux { color: var(--doux); font-size: .92rem; }
@@ -49,7 +50,10 @@ summary { cursor: pointer; font-weight: 600; } details form { margin-top: .9rem;
 pre { background: var(--carte); border: 1px solid var(--trait); border-radius: 8px; padding: .9rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 code { font: .9em ui-monospace, monospace; background: color-mix(in srgb, var(--trait) 45%, transparent); padding: .05rem .3rem; border-radius: 4px; }
 .texte { overflow-wrap: anywhere; } .texte ul, .texte ol { padding-left: 1.3rem; }
-.connexion { max-width: 22rem; margin: 14vh auto 0; }
+.connexion { max-width: 22rem; margin: 12vh auto 0; }
+.connexion > img { display: block; width: 84px; height: 84px; margin: 0 auto .8rem; }
+.connexion h1 { text-align: center; margin-bottom: 1.4rem; }
+.connexion button { justify-self: stretch; }
 .erreur { color: var(--alerte); margin: 0; }
 #avis { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); }
 #avis:not(:empty) { background: var(--texte); color: var(--fond); padding: .6rem 1rem; border-radius: 6px; max-width: 90vw; }

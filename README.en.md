@@ -1,5 +1,7 @@
 **[Lire en français](README.md)**
 
+<img src="docs/logo.svg" alt="" width="96">
+
 # Infracarnet
 
 **An infrastructure memory for AI assistants.** Your machines, your services, what was done and what is left to do, in plain text files. Your AI reads them at the start of every session and writes down its work at the end. You read the same thing in a web page.

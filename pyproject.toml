@@ -21,4 +21,4 @@ packages = ["infracarnet", "infracarnet.static", "infracarnet.exemple", "infraca
 version = { attr = "infracarnet.__version__" }
 
 [tool.setuptools.package-data]
-"*" = ["*.md", "*.json", "*.html", "*.js", "*.css", "*.svg"]
+"*" = ["*.md", "*.json", "*.html", "*.js", "*.css", "*.svg", "*.png"]

@@ -1,5 +1,7 @@
 **[Read this in English](README.en.md)**
 
+<img src="docs/logo.svg" alt="" width="96">
+
 # Infracarnet
 
 **Une mémoire d'infra pour les IA.** Vos machines, vos services, ce qui a été fait et ce qui reste à faire, dans de simples fichiers texte. Votre IA les lit au début de chaque session et y note son travail à la fin. Vous lisez la même chose dans une page web.

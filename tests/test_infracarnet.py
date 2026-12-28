@@ -230,6 +230,8 @@ class Web(Base):
             self.assertEqual(self.req(u)[0], 401, u)
         for u in ("/api/note", "/api/tache", "/api/fiche"):
             self.assertEqual(self.req(u, {"titre": "x"})[0], 401, u)
+        for f in web.PAGES.values():
+            self.assertTrue((web.STATIQUE / f[0]).is_file(), f)
         self.assertEqual(self.req("/")[0], 200)
         self.assertIn("default-src 'none'", self.reponse.getheader("Content-Security-Policy"))
         self.assertEqual(self.req("/../coeur.py")[0], 401)

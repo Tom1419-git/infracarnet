@@ -81,7 +81,7 @@ function markdown(t) {
 function connexion() {
   $("header").hidden = true;
   const mdp = el("input", { type: "password", name: "mot_de_passe", autocomplete: "current-password", required: true });
-  montrer(el("div", { class: "connexion" }, el("h1", {}, "Infracarnet"),
+  montrer(el("div", { class: "connexion" }, el("img", { src: "/icone.svg", alt: "" }), el("h1", {}, "Infracarnet"),
     formulaire([champ("Mot de passe", mdp)], "Se connecter", async (d) => { await api("/api/connexion", d); await demarrer(); })));
   mdp.focus();
 }

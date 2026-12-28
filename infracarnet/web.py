@@ -18,7 +18,8 @@ from urllib.parse import parse_qsl, urlsplit
 from .coeur import Erreur
 
 STATIQUE = Path(__file__).parent / "static"
-PAGES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css"), "/icone.svg": ("icone.svg", "image/svg+xml")}
+PAGES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css"), "/icone.svg": ("icone.svg", "image/svg+xml"),
+         "/icone-180.png": ("icone-180.png", "image/png")}
 DUREE = 30 * 86400
 TAILLE = 500_000
 ENTETES = {
@@ -104,7 +105,7 @@ class Page(BaseHTTPRequestHandler):
         if not isinstance(corps, bytes):
             corps = json.dumps(corps, ensure_ascii=False).encode()
         self.send_response(code)
-        for k, v in [("Content-Type", genre + "; charset=utf-8"), ("Content-Length", str(len(corps))), *ENTETES.items(), *plus]:
+        for k, v in [("Content-Type", genre if genre == "image/png" else genre + "; charset=utf-8"), ("Content-Length", str(len(corps))), *ENTETES.items(), *plus]:
             self.send_header(k, v)
         self.end_headers()
         if self.command != "HEAD":
