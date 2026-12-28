@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import __version__
 from .coeur import Carnet, Erreur
+from .masque import masquer
 
 MODELE = """---
 nom: Mon serveur
@@ -160,7 +161,7 @@ def lancer(argv=None):
         sys.stdout.flush()
         sys.exit(code)
     except Erreur as e:
-        sys.exit("Erreur : " + str(e))
+        sys.exit(masquer("Erreur : " + str(e)))
     except PermissionError as e:
         sys.exit(f"Erreur : pas le droit d'accéder à {e.filename}")
     except BrokenPipeError:

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 
 MASQUE = "[masqué]"
-_CLE = r"[A-Za-z0-9_.-]*(?:token|secret|passw(?:or)?d|passwd|pwd|api[_-]?key|apikey|webhook|private[_-]?key|auth[_-]?key|credential|jwt)[A-Za-z0-9_-]*"
+_CLE = r"[A-Za-z0-9_.-]*(?:token|secret|passw(?:or)?d|passwd|passphrase|mots?[_-]de[_-]passe|mdp|pwd|api[_-]?key|apikey|webhook|private[_-]?key|auth[_-]?key|credential|jwt)[A-Za-z0-9_-]*"
 _AFFECT = re.compile(r"""(?i)(["'`]?\b%s["'`]?\s*[=:]\s*["'`]?)([A-Za-z0-9+/_\-.!@#%%^&*~=]{8,})""" % _CLE)
 _MOTIFS = [re.compile(x) for x in (
     r"(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)",

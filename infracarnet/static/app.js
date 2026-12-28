@@ -22,7 +22,7 @@ async function api(chemin, corps) {
     r = await fetch(chemin, corps ? { method: "POST", headers: { "Content-Type": "application/json", "X-Infracarnet": "1" }, body: JSON.stringify(corps) } : {});
   } catch { throw new Error("Le serveur ne répond pas."); }
   const d = await r.json().catch(() => ({}));
-  if (r.status === 401 && chemin !== "/api/connexion") { connexion(); throw new Error("Session terminée : reconnectez-vous."); }
+  if (r.status === 401 && chemin !== "/api/connexion" && chemin !== "/api/premier") { await connexion(); throw new Error("Session terminée : reconnectez-vous."); }
   if (!r.ok) throw new Error(d.erreur || "Erreur " + r.status);
   return d;
 }
@@ -78,14 +78,26 @@ function markdown(t) {
 }
 
 /* ---------- connexion ---------- */
-function connexion() {
+async function connexion() {
   $("header").hidden = true;
+  if ((await api("/api/etat")).nouveau) return premier();
   const mdp = el("input", { type: "password", name: "mot_de_passe", autocomplete: "current-password", required: true });
   montrer(el("div", { class: "connexion" }, el("img", { src: "/icone.svg", alt: "" }), el("h1", {}, "Infracarnet"),
     formulaire([champ("Mot de passe", mdp)], "Se connecter", async (d) => { await api("/api/connexion", d); await demarrer(); })));
   mdp.focus();
 }
-$("#sortir").addEventListener("click", async () => { try { await api("/api/deconnexion", {}); connexion(); } catch (e) { avis(e.message); } });
+function premier() {
+  const secret = (nom) => el("input", { type: "password", name: nom, autocomplete: "new-password", required: true, minlength: 10, maxlength: 500 });
+  const code = el("input", { name: "code", autocomplete: "one-time-code", autocapitalize: "none", spellcheck: "false", required: true });
+  montrer(el("div", { class: "connexion" }, el("img", { src: "/icone.svg", alt: "" }), el("h1", {}, "Bienvenue"), el("p", {}, "Choisissez le mot de passe de votre carnet."),
+    formulaire([champ("Code à usage unique", code), el("p", { class: "doux" }, "Il est affiché là où Infracarnet a démarré : dans le terminal, ou avec docker compose logs."),
+      champ("Mot de passe, 10 caractères au moins", secret("mot_de_passe")), champ("Le même, encore une fois", secret("encore"))], "Ouvrir mon carnet", async (d) => {
+      if (d.mot_de_passe !== d.encore) throw new Error("Les deux mots de passe ne sont pas identiques.");
+      await api("/api/premier", { code: d.code, mot_de_passe: d.mot_de_passe }); await demarrer();
+    })));
+  code.focus();
+}
+$("#sortir").addEventListener("click", async () => { try { await api("/api/deconnexion", {}); await connexion(); } catch (e) { avis(e.message); } });
 
 /* ---------- fiches ---------- */
 function vueFiches() {

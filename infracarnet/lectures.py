@@ -7,6 +7,7 @@ shell et sans tiret au début.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 
@@ -53,7 +54,7 @@ def charger(carnet):
 def txt_liste(L):
     if not L:
         return "Aucune lecture autorisée. Pour en ajouter : fichier lectures.json, voir le README."
-    return "\n".join(f"- {n}{''.join(f' <{p}>' for p in d['parametres'])} : {d['titre']}" for n, d in L.items())
+    return masquer("\n".join(f"- {n}{''.join(f' <{p}>' for p in d['parametres'])} : {d['titre']}" for n, d in L.items()))
 
 
 def voir(carnet, nom, valeurs=(), delai=30):
@@ -72,8 +73,9 @@ def voir(carnet, nom, valeurs=(), delai=30):
             raise Erreur(f"Valeur refusée pour {k} : attendu {attendu}.")
         v[k] = x
     cmd = [_TROU.sub(lambda m: v[m.group(1)], x) for x in d["commande"]]
+    env = {k: v for k, v in os.environ.items() if k != "INFRACARNET_MOT_DE_PASSE"}
     try:
-        r = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=delai)
+        r = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=delai)
     except FileNotFoundError as e:
         raise Erreur(f"Programme introuvable : {cmd[0]}") from e
     except PermissionError as e:

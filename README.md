@@ -48,9 +48,9 @@ Ouvrez ensuite la page web :
 infracarnet web
 ```
 
-Le mot de passe s'affiche une seule fois dans le terminal. La page est sur <http://localhost:8765>. `Ctrl+C` l'arrête ; la commande et les IA marchent même quand la page est fermée.
+Un code à usage unique s'affiche dans le terminal. Ouvrez <http://localhost:8765>, recopiez ce code et choisissez votre mot de passe. `Ctrl+C` l'arrête ; la commande et les IA marchent même quand la page est fermée.
 
-Pour choisir votre mot de passe : `infracarnet mot-de-passe`.
+Mot de passe oublié, ou à changer : `infracarnet mot-de-passe`.
 
 ### B. Avec Docker
 
@@ -62,7 +62,7 @@ docker compose up -d --build
 docker compose logs
 ```
 
-La dernière commande affiche le mot de passe. La page est sur <http://localhost:8765>. Pour choisir votre titre, votre prénom ou votre mot de passe, modifiez `.env` **avant** le premier démarrage.
+La dernière commande affiche un code à usage unique. Ouvrez <http://localhost:8765>, recopiez ce code et choisissez votre mot de passe. Pour fixer votre titre, votre prénom ou le mot de passe à l'avance, modifiez `.env` **avant** le premier démarrage.
 
 Dans la suite, chaque commande `infracarnet ...` s'écrit alors, depuis ce dossier :
 
@@ -206,7 +206,8 @@ docker compose exec -T infracarnet tar xz -C /donnees < carnet.tgz
 
 - La page web demande un mot de passe et n'écoute que sur votre machine par défaut.
 - **Ouvrir depuis un autre appareil.** Le plus sûr est un tunnel : `ssh -L 8765:localhost:8765 ma-machine`, ou un réseau privé comme WireGuard ou Tailscale. Sinon, mettez devant un proxy en HTTPS et réglez `INFRACARNET_HTTPS=oui`. Écouter sur `0.0.0.0` sans HTTPS fait circuler votre mot de passe en clair sur le réseau. N'exposez pas la page telle quelle sur Internet : ce carnet décrit toute votre infra.
-- **Pas de secret dans le carnet.** Un filtre masque ce qui ressemble à un mot de passe, un jeton ou une clé dans ce qui passe par Infracarnet. C'est un filet, pas une garantie : il peut en laisser passer, et masquer parfois un texte innocent.
+- **Pas de secret dans le carnet.** Un filtre masque ce qui ressemble à un mot de passe, un jeton ou une clé dans ce qui passe par Infracarnet. C'est un filet, pas une garantie : il peut en laisser passer, et masquer parfois un texte innocent. Un secret écrit à la main dans un fichier du carnet est masqué à l'affichage, mais il reste dans le fichier et dans l'historique Git du carnet.
+- **Le mot de passe de la page** n'est jamais écrit en clair par Infracarnet, ni dans ses journaux. Le code du premier démarrage ne sert plus à rien dès que le mot de passe est choisi.
 - Ce que votre IA lit part chez son fournisseur, comme le reste de votre conversation. N'écrivez dans le carnet que ce que vous accepteriez de lui dire.
 - Une note peut avoir été écrite par une IA qui s'est trompée. Demandez-lui de vérifier en direct, comme le font les règles par défaut.
 

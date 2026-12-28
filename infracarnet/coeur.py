@@ -18,6 +18,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import unicodedata
@@ -39,6 +40,14 @@ REGLES = """## Règles
 
 class Erreur(ValueError):
     """Une erreur à montrer telle quelle à l'utilisateur."""
+
+
+def trace(ou, e):
+    """Une panne imprévue, pour le journal : son genre et l'endroit, jamais son message, qui peut contenir un secret."""
+    t = e.__traceback__
+    while t and t.tb_next:
+        t = t.tb_next
+    print(f"infracarnet {ou} : {type(e).__name__}" + (f", {Path(t.tb_frame.f_code.co_filename).name} ligne {t.tb_lineno}" if t else ""), file=sys.stderr, flush=True)
 
 
 # ------------------------------------------------------------------ texte
@@ -125,7 +134,7 @@ class Carnet:
 
     def config(self):
         c = self._json("config.json", {})
-        return {"titre": une_ligne(c.get("titre"), 80) or "Mon infra", "proprietaire": une_ligne(c.get("proprietaire"), 40) or "Moi"}
+        return {"titre": masquer(une_ligne(c.get("titre"), 80)) or "Mon infra", "proprietaire": masquer(une_ligne(c.get("proprietaire"), 40)) or "Moi"}
 
     def etats(self):
         return {"afaire": "À faire", "encours": "En cours", "attente": "En attente de " + self.config()["proprietaire"], "fait": "Fait"}
@@ -177,7 +186,9 @@ class Carnet:
             self._git("commit", "-q", "-m", une_ligne(msg, 120))
 
     def _dossier(self, nom):
-        """Relit seulement les fichiers modifiés. Rend (en-tête, texte, texte de recherche)."""
+        """Relit seulement les fichiers modifiés. Rend (en-tête, texte, texte de recherche).
+
+        Un secret écrit à la main dans un fichier est masqué ici, avant tout affichage et toute recherche."""
         self.exiger()
         out, vus = [], set()
         with self._fil:
@@ -189,7 +200,7 @@ class Carnet:
                     cle = (st.st_mtime_ns, st.st_size, st.st_ino)
                     c = self._cache.get(p)
                     if not c or c[0] != cle:
-                        meta, corps = decouper(p.read_text(encoding="utf-8", errors="replace"))
+                        meta, corps = decouper(masquer(p.read_text(encoding="utf-8", errors="replace")))
                         meta["id"] = p.stem
                         c = self._cache[p] = (cle, meta, corps, simple(" ".join(meta.values()) + "\n" + corps))
                 except FileNotFoundError:
@@ -221,8 +232,8 @@ class Carnet:
 
     def fiche_source(self, i):
         self.fiche(i)
-        t = (self.dir / "fiches" / f"{i}.md").read_text(encoding="utf-8")
-        return {"id": i, "texte": t, "version": hashlib.sha256(t.encode()).hexdigest()}
+        brut = (self.dir / "fiches" / f"{i}.md").read_bytes()
+        return {"id": i, "texte": masquer(brut.decode("utf-8", "replace")), "version": hashlib.sha256(brut).hexdigest()}
 
     def ecrire_fiche(self, i, texte, version=None):
         """Crée ou remplace une fiche. `version` évite d'écraser le changement de quelqu'un d'autre ("" : la fiche ne doit pas exister)."""
@@ -291,8 +302,12 @@ class Carnet:
         return i, [x for x in demandees if x not in connues]
 
     # -------------------------------------------------------------- tâches
+    @staticmethod
+    def _tache_masquee(t):
+        return {k: masquer(v) if k in ("titre", "note") else v for k, v in t.items()}
+
     def taches(self, ouvertes=False):
-        L = self.exiger()._json("taches.json", [])
+        L = [self._tache_masquee(t) for t in self.exiger()._json("taches.json", [])]
         return [t for t in L if t.get("etat") != "fait"] if ouvertes else L
 
     def tache(self, no=None, **ch):
@@ -307,7 +322,7 @@ class Carnet:
         if ch.get("fiche"):
             self.fiche(ch["fiche"])
         with self._verrou():
-            L, mnt = self.taches(), f"{datetime.datetime.now():%Y-%m-%d %H:%M}"
+            L, mnt = self._json("taches.json", []), f"{datetime.datetime.now():%Y-%m-%d %H:%M}"
             if no is None:
                 t = {"no": max([x["no"] for x in L] or [0]) + 1, "titre": "", "note": "", "etat": "afaire", "qui": "moi", "fiche": "", "prio": "", "cree": mnt}
                 L.append(t)
@@ -326,6 +341,7 @@ class Carnet:
             else:
                 t.pop("fini", None)
             self._ecrire(self.dir / "taches.json", json.dumps(L, ensure_ascii=False, indent=1) + "\n")
+            t = self._tache_masquee(t)
             self._historiser(f"tâche {t['no']} ({t['etat']}) : {t['titre']}")
         return t
 

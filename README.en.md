@@ -50,9 +50,9 @@ Then open the web page:
 infracarnet web
 ```
 
-The password ("mot de passe") is shown only once in the terminal. The page is at <http://localhost:8765>. `Ctrl+C` stops it; the command and the AIs keep working when the page is closed.
+A one-time code ("code à usage unique") is shown in the terminal. Open <http://localhost:8765>, copy this code and choose your password ("mot de passe"). `Ctrl+C` stops it; the command and the AIs keep working when the page is closed.
 
-To choose your own password: `infracarnet mot-de-passe`.
+Password forgotten, or to change: `infracarnet mot-de-passe`.
 
 ### B. With Docker
 
@@ -64,7 +64,7 @@ docker compose up -d --build
 docker compose logs
 ```
 
-The last command shows the password. The page is at <http://localhost:8765>. To choose your title (`INFRACARNET_TITRE`), your first name (`INFRACARNET_NOM`) or your password (`INFRACARNET_MOT_DE_PASSE`), edit `.env` **before** the first start.
+The last command shows a one-time code. Open <http://localhost:8765>, copy this code and choose your password. To set in advance your title (`INFRACARNET_TITRE`), your first name (`INFRACARNET_NOM`) or your password (`INFRACARNET_MOT_DE_PASSE`), edit `.env` **before** the first start.
 
 From here on, write every `infracarnet ...` command like this, from this folder:
 
@@ -239,7 +239,8 @@ docker compose exec -T infracarnet tar xz -C /donnees < carnet.tgz
 
 - The web page asks for a password and only listens on your machine by default.
 - **Opening it from another device.** The safest way is a tunnel: `ssh -L 8765:localhost:8765 my-machine`, or a private network such as WireGuard or Tailscale. Otherwise, put an HTTPS proxy in front and set `INFRACARNET_HTTPS=oui`. Listening on `0.0.0.0` without HTTPS sends your password in clear text over the network. Do not expose the page as is on the Internet: this notebook describes your whole infrastructure.
-- **No secrets in the notebook.** A filter hides what looks like a password, a token or a key in whatever goes through Infracarnet. It is a safety net, not a guarantee: it can miss some, and sometimes hide harmless text. It knows French and English wording.
+- **No secrets in the notebook.** A filter hides what looks like a password, a token or a key in whatever goes through Infracarnet. It is a safety net, not a guarantee: it can miss some, and sometimes hide harmless text. A secret typed by hand into a notebook file is hidden on display, but it stays in the file and in the notebook's Git history. It knows French and English wording.
+- **The page password** is never written in clear text by Infracarnet, not even in its logs. The first-start code becomes useless once the password is chosen.
 - What your AI reads goes to its provider, like the rest of your conversation. Only write in the notebook what you would be willing to tell it.
 - A note may have been written by an AI that was wrong. Ask it to check live, as the default rules do.
 

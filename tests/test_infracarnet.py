@@ -120,7 +120,7 @@ class Coeur(Base):
 
 class Masque(unittest.TestCase):
     def test_masque(self):
-        for t in ("ghp_" + "a1B2" * 9, "https://moi:motsecret@exemple.org", "mdp : `Azerty12!`", "PIN : 4821", "API_KEY=abcd1234efgh",
+        for t in ("ghp_" + "a1B2" * 9, "https://moi:motsecret@exemple.org", "mdp : `Azerty12!`", "PIN : 4821", "API_KEY=abcd1234efgh", "INFRACARNET_MOT_DE_PASSE=Abcdef1234",
                   "-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----", "0123456789abcdef" * 2):
             self.assertIn("[masqué]", masquer(t), t)
 
@@ -202,7 +202,8 @@ class Mcp(Base):
 class Web(Base):
     def setUp(self):
         super().setUp()
-        self.serveur, self.mdp = web.creer_serveur(self.c, "127.0.0.1", 0)
+        self.serveur, self.code = web.creer_serveur(self.c, "127.0.0.1", 0)
+        self.mdp = "un mot de passe 1"
         threading.Thread(target=self.serveur.serve_forever, daemon=True).start()
         self.addCleanup(self.serveur.server_close)
         self.addCleanup(self.serveur.shutdown)
@@ -219,7 +220,7 @@ class Web(Base):
         return r.status, json.loads(brut) if "json" in r.getheader("Content-Type") else brut.decode()
 
     def entrer(self):
-        self.assertEqual(self.req("/api/connexion", {"mot_de_passe": self.mdp})[0], 200)
+        self.assertEqual(self.req("/api/premier", {"code": self.code, "mot_de_passe": self.mdp})[0], 200)
         brut = self.reponse.getheader("Set-Cookie")
         self.assertIn("HttpOnly", brut)
         self.assertIn("SameSite=Strict", brut)
@@ -253,13 +254,55 @@ class Web(Base):
         self.assertEqual(self.req("/api/resume")[0], 401)
 
     def test_mot_de_passe(self):
-        self.assertNotIn(self.mdp, (self.d / ".acces.json").read_text())
         self.assertNotIn(".acces.json", subprocess.run(["git", "-C", str(self.d), "ls-files"], capture_output=True, text=True).stdout)
+        self.assertEqual(self.req("/api/etat")[1], {"nouveau": True})
+        self.assertEqual(self.req("/api/connexion", {"mot_de_passe": ""})[0], 400)
+        self.assertEqual(self.req("/api/premier", {"code": "faux", "mot_de_passe": self.mdp})[0], 401)
+        self.assertEqual(self.req("/api/premier", {"code": self.code, "mot_de_passe": "court"})[0], 400)
         self.entrer()
+        self.assertEqual(self.req("/api/etat")[1], {"nouveau": False})
+        self.assertEqual(self.req("/api/premier", {"code": self.code, "mot_de_passe": "un autre mot 2"})[0], 400)
+        self.assertNotIn(self.mdp, (self.d / ".acces.json").read_text())
+        self.assertEqual(self.req("/api/connexion", {"mot_de_passe": self.mdp})[0], 200)
         self.cli("mot-de-passe", entree="un nouveau mot\n")
         self.assertEqual(self.req("/api/resume")[0], 401)
         codes = [self.req("/api/connexion", {"mot_de_passe": self.mdp})[0] for _ in range(11)]
+        # Le code faux du début compte déjà pour un essai.
+        self.assertEqual(codes, [401] * 9 + [429] * 2)
+
+    def test_code_limite(self):
+        codes = [self.req("/api/premier", {"code": "x", "mot_de_passe": self.mdp})[0] for _ in range(11)]
         self.assertEqual(codes, [401] * 10 + [429])
+
+    def test_mot_de_passe_impose(self):
+        os.environ["INFRACARNET_MOT_DE_PASSE"] = "Impose-1234"
+        s, code = web.creer_serveur(self.c, "127.0.0.1", 0)
+        s.server_close()
+        self.assertIsNone(code)
+        (self.d / "lectures.json").write_text(json.dumps({"env": {"commande": ["env"]}}), encoding="utf-8")
+        self.assertNotIn("INFRACARNET_MOT_DE_PASSE", lectures.voir(self.c, "env")[0])
+
+    def test_secret_ecrit_a_la_main(self):
+        """Rien ne sort, ni par la page, ni par la commande, ni par le MCP, ni par une panne."""
+        (self.d / "fiches" / "main.md").write_text("---\nnom: Main\nmot de passe: Abcdef123!\n---\n\nmdp=Abcdef123!\n", encoding="utf-8")
+        (self.d / "journal" / "2026-01-01-0000-main.md").write_text("---\ntitre: password=Abcdef123!\nfiches: main\n---\n\nPIN : Abcdef123!\n", encoding="utf-8")
+        (self.d / "taches.json").write_text(json.dumps([{"no": 1, "titre": "token=Abcdef123!", "note": "mdp : Abcdef123!", "etat": "afaire", "qui": "ia", "fiche": "main"}]), encoding="utf-8")
+        (self.d / "regles.md").write_text("API_KEY=Abcdef123!", encoding="utf-8")
+        self.entrer()
+        n = "2026-01-01-0000-main"
+        vus = [self.req(u)[1] for u in ("/api/resume", "/api/journal", "/api/note?id=" + n, "/api/fiche?id=main", "/api/contexte")]
+        self.assertEqual(self.req("/api/journal?q=Abcdef123")[1]["total"], 0)
+        vus += [self.req("/api/tache", {"no": 1, "etat": "encours"})[1], self.req("/api/tache", {"titre": "x", "etat": "password=Abcdef123!"})[1]]
+        for nom, a in (("contexte", {}), ("fiche", {"id": "main"}), ("source_fiche", {"id": "main"}), ("chercher", {"mots": "main"}), ("lire_note", {"id": n}), ("taches", {})):
+            vus.append(mcp.traiter(self.c, {"id": 1, "method": "tools/call", "params": {"name": nom, "arguments": a}}))
+        vus += [self.cli(*a) for a in (("contexte",), ("fiche", "main"), ("lire", n), ("taches",), ("chercher", "main"))]
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), mock.patch.object(self.c, "resume", side_effect=RuntimeError("Abcdef123!")):
+            vus.append(self.req("/api/resume")[1])
+        self.assertIn("RuntimeError", err.getvalue())
+        self.assertNotIn("Abcdef123", str(vus) + err.getvalue())
+        s = self.c.fiche_source("main")
+        self.c.ecrire_fiche("main", s["texte"], s["version"])
 
 
 if __name__ == "__main__":

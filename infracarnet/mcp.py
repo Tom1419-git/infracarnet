@@ -8,7 +8,8 @@ import json
 import sys
 
 from . import __version__, lectures
-from .coeur import Erreur
+from .coeur import Erreur, trace
+from .masque import masquer
 
 VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 
@@ -111,7 +112,7 @@ def traiter(c, m, lecture_seule=False):
                 _verifier(o, a)
                 r = {"content": [{"type": "text", "text": _appeler(c, o["name"], a)}], "isError": False}
             except (Erreur, OSError) as e:
-                r = {"content": [{"type": "text", "text": "Erreur : " + str(e)}], "isError": True}
+                r = {"content": [{"type": "text", "text": masquer("Erreur : " + str(e))}], "isError": True}
     else:
         erreur = {"code": -32601, "message": "Méthode inconnue"}
     return {"jsonrpc": "2.0", "id": m["id"], **({"error": erreur} if erreur else {"result": r})}
@@ -126,7 +127,7 @@ def servir(c, lecture_seule=False):
         except ValueError:
             rep = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "JSON invalide"}}
         except Exception as e:  # une panne imprévue ne doit pas couper la session de l'IA
-            print(f"infracarnet mcp : {type(e).__name__}: {e}", file=sys.stderr)
+            trace("mcp", e)
             rep = {"jsonrpc": "2.0", "id": None, "error": {"code": -32603, "message": "Erreur interne"}}
         if rep is not None:
             sys.stdout.write(json.dumps(rep, ensure_ascii=True) + "\n")

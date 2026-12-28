@@ -15,7 +15,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
-from .coeur import Erreur
+from .coeur import Erreur, trace
+from .masque import masquer
 
 STATIQUE = Path(__file__).parent / "static"
 PAGES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css"), "/icone.svg": ("icone.svg", "image/svg+xml"),
@@ -35,6 +36,7 @@ class Acces:
         self.c, self.p = carnet, carnet.dir / ".acces.json"
         self.impose = os.environ.get("INFRACARNET_MOT_DE_PASSE", "")
         self.sessions, self.echecs, self._fil = {}, [], threading.Lock()
+        self.code = secrets.token_hex(4)  # en mémoire seulement, inutile dès que le mot de passe est choisi
 
     @staticmethod
     def _hacher(m, sel):
@@ -48,17 +50,27 @@ class Acces:
         sel = secrets.token_bytes(16)
         self.c._ecrire(self.p, json.dumps({"sel": sel.hex(), "hache": self._hacher(m, sel)}) + "\n")
 
-    def preparer(self):
-        """Au premier démarrage sans mot de passe choisi, en crée un et le rend pour l'afficher une fois."""
-        if self.impose:
-            if len(self.impose) < 10:
-                raise Erreur("INFRACARNET_MOT_DE_PASSE doit avoir au moins 10 caractères.")
-            return None
-        if self.p.exists():
-            return None
-        m = "-".join(secrets.token_hex(3) for _ in range(3))
-        self.choisir(m)
-        return m
+    def nouveau(self):
+        """Vrai tant que personne n'a choisi le mot de passe."""
+        return not self.impose and not self.p.exists()
+
+    def premier(self, code, m):
+        """Choix du premier mot de passe dans la page. Le code prouve qu'on a accès à la machine. Rend comme `entrer`."""
+        with self._fil:
+            if not self.nouveau():
+                raise Erreur("Le mot de passe est déjà choisi. Rechargez la page pour vous connecter.")
+            if self._trop():
+                return False
+            if not hmac.compare_digest("".join(code.split()).lower().encode(), self.code.encode()):
+                self.echecs.append(time.monotonic())
+                return None
+            self.choisir(m)
+        return self.entrer(m)
+
+    def _trop(self):
+        mnt = time.monotonic()
+        self.echecs = [t for t in self.echecs if mnt - t < 60]
+        return len(self.echecs) >= 10
 
     def _empreinte(self):
         """Change quand le mot de passe change : les anciennes sessions tombent."""
@@ -67,10 +79,11 @@ class Acces:
     def entrer(self, m):
         """Rend un jeton de session, None si le mot de passe est faux, False s'il y a eu trop d'essais."""
         with self._fil:
-            mnt = time.monotonic()
-            self.echecs = [t for t in self.echecs if mnt - t < 60]
-            if len(self.echecs) >= 10:
+            if self._trop():
                 return False
+            if self.nouveau():
+                raise Erreur("Aucun mot de passe n'est encore choisi. Rechargez la page.")
+            mnt = time.monotonic()
             if self.impose:
                 bon = hmac.compare_digest(m.encode(), self.impose.encode())
             else:
@@ -86,7 +99,7 @@ class Acces:
 
     def valide(self, jeton):
         s = self.sessions.get(jeton or "")
-        return bool(s and s[0] > time.monotonic() and s[1] == self._empreinte())
+        return bool(s and s[0] > time.monotonic() and not self.nouveau() and s[1] == self._empreinte())
 
     def sortir(self, jeton):
         self.sessions.pop(jeton, None)
@@ -113,7 +126,7 @@ class Page(BaseHTTPRequestHandler):
 
     def _erreur(self, code, texte):
         self.close_connection = True
-        self._rendre(code, {"erreur": texte}, plus=[("Connection", "close")])
+        self._rendre(code, {"erreur": masquer(texte)}, plus=[("Connection", "close")])
 
     def _jeton(self):
         try:
@@ -134,7 +147,7 @@ class Page(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, TimeoutError):
             self.close_connection = True
         except Exception as e:
-            print(f"infracarnet web : {type(e).__name__}: {e}", file=sys.stderr)
+            trace("web", e)
             with contextlib.suppress(OSError):
                 self._erreur(500, "Erreur du serveur. Le détail est dans son journal.")
 
@@ -155,6 +168,8 @@ class Page(BaseHTTPRequestHandler):
             return self._rendre(200, (STATIQUE / nom).read_bytes(), genre)
         if u.path == "/sante":
             return self._rendre(200, {"ok": True})
+        if u.path == "/api/etat":
+            return self._rendre(200, {"nouveau": self.acces.nouveau()})
         if not self.acces.valide(self._jeton()):
             return self._erreur(401, "Connexion nécessaire.")
         c = self.carnet
@@ -191,12 +206,15 @@ class Page(BaseHTTPRequestHandler):
         if not isinstance(d, dict) or not all(isinstance(v, (str, int, type(None))) for v in d.values()):
             return self._erreur(400, "Demande illisible.")
         c = self.carnet
-        if self.path == "/api/connexion":
-            j = self.acces.entrer(str(d.get("mot_de_passe") or "")[:500])
+        if self.path in ("/api/connexion", "/api/premier"):
+            m, premier = str(d.get("mot_de_passe") or ""), self.path == "/api/premier"
+            if len(m) > 500:
+                return self._erreur(400, "Mot de passe trop long.")
+            j = self.acces.premier(str(d.get("code") or ""), m) if premier else self.acces.entrer(m)
             if j is False:
                 return self._erreur(429, "Trop d'essais. Attendez une minute.")
             if j is None:
-                return self._erreur(401, "Mot de passe incorrect.")
+                return self._erreur(401, "Code incorrect." if premier else "Mot de passe incorrect.")
             return self._rendre(200, {"ok": True}, plus=[self._cookie(j, DUREE)])
         if not self.acces.valide(self._jeton()):
             return self._erreur(401, "Connexion nécessaire.")
@@ -213,21 +231,29 @@ class Page(BaseHTTPRequestHandler):
         self._erreur(404, "Introuvable.")
 
 
+class Serveur(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        trace("web", sys.exc_info()[1])
+
+
 def creer_serveur(carnet, adresse, port):
+    """Rend le serveur, et le code du premier démarrage si le mot de passe reste à choisir."""
     acces = Acces(carnet)
-    nouveau = acces.preparer()
-    serveur = ThreadingHTTPServer((adresse, port), type("PageCarnet", (Page,), {"carnet": carnet, "acces": acces}))
-    serveur.daemon_threads = True
-    return serveur, nouveau
+    if acces.impose and len(acces.impose) < 10:
+        raise Erreur("INFRACARNET_MOT_DE_PASSE doit avoir au moins 10 caractères.")
+    serveur = Serveur((adresse, port), type("PageCarnet", (Page,), {"carnet": carnet, "acces": acces}))
+    return serveur, acces.code if acces.nouveau() else None
 
 
 def servir(carnet, adresse, port):
     try:
-        serveur, nouveau = creer_serveur(carnet, adresse, port)
+        serveur, code = creer_serveur(carnet, adresse, port)
     except (OSError, OverflowError) as e:
         raise Erreur(f"Impossible d'ouvrir {adresse}:{port} ({e}). Essayez un autre port avec --port.") from e
-    if nouveau:
-        print(f"\n  Mot de passe de la page web, affiché une seule fois : {nouveau}\n  Pour en choisir un autre : infracarnet mot-de-passe\n", flush=True)
+    if code:
+        print(f"\n  Premier démarrage : ouvrez la page et choisissez votre mot de passe.\n  Code à usage unique : {code}\n", flush=True)
     print(f"Page web : http://{'localhost' if adresse in ('127.0.0.1', '0.0.0.0') else adresse}:{serveur.server_port}", flush=True)
     try:
         serveur.serve_forever()

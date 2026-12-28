@@ -1,0 +1,9 @@
+# Règles habituelles de gitleaks. Seules exceptions : les valeurs inventées des tests du filtre.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Faux secrets des tests"
+condition = "AND"
+paths = ['''^tests/test_infracarnet\.py$''']
+regexes = ['''^(abcd1234efgh|0123456789abcdef|Abcdef123!?|Abcdef1234)$''']
