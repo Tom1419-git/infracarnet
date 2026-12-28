@@ -1,8 +1,8 @@
+**[Read this in English](README.en.md)**
+
 # Infracarnet
 
 **Une mémoire d'infra pour les IA.** Vos machines, vos services, ce qui a été fait et ce qui reste à faire, dans de simples fichiers texte. Votre IA les lit au début de chaque session et y note son travail à la fin. Vous lisez la même chose dans une page web.
-
-*English: a self-hosted memory of your home infrastructure for AI assistants: sheets, journal and tasks stored as plain text files, with a CLI, a small web page and an MCP server. The interface and docs are in French.*
 
 ![La page des fiches, avec l'infra d'exemple](docs/apercu.png)
 
@@ -111,6 +111,8 @@ Le résumé se charge tout seul au début de chaque session grâce à un hook.
 1. Copiez [`integrations/claude-code/settings.json`](integrations/claude-code/settings.json) dans `.claude/settings.json` du dossier où vous travaillez, ou dans `~/.claude/settings.json` pour tous vos dossiers. Si ce fichier existe déjà, ajoutez-y seulement les parties `hooks` et `permissions`.
 2. Copiez [`integrations/claude-code/CLAUDE.md`](integrations/claude-code/CLAUDE.md) dans le même dossier de travail, sous le nom `CLAUDE.md`, et adaptez-le.
 3. Ouvrez une nouvelle session et demandez : « Que sais-tu de mon infra ? »
+
+Pas encore essayé : la commande du hook est testée et donne le bon texte, mais le hook n'a pas été essayé dans une vraie session Claude Code. Si l'IA ne sait rien à l'étape 3, ouvrez un ticket sur GitHub.
 
 Les permissions de l'exemple laissent l'IA lire le carnet et ajouter des notes sans demander. Modifier une fiche ou une tâche demande toujours votre accord.
 
