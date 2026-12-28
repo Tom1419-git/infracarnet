@@ -4,6 +4,8 @@
 
 *English: a self-hosted memory of your home infrastructure for AI assistants: sheets, journal and tasks stored as plain text files, with a CLI, a small web page and an MCP server. The interface and docs are in French.*
 
+![La page des fiches, avec l'infra d'exemple](docs/apercu.png)
+
 ## Pourquoi
 
 Une IA qui vous aide sur votre serveur repart de zéro à chaque session. Elle redemande tout, ou invente une adresse. Avec Infracarnet, elle commence en sachant :
