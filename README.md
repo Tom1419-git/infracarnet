@@ -165,7 +165,48 @@ infracarnet tache "Essayer une restauration" --fiche mon-serveur
 infracarnet contexte                   # exactement ce que votre IA recevra
 ```
 
-Les câbles de la carte viennent de la ligne `liens:` d'une fiche, par exemple `liens: photos > stockage`. Toutes les commandes : `infracarnet --help`.
+Les câbles de la carte viennent de la ligne `liens:` d'une fiche, par exemple `liens: photos > stockage`.
+
+<details>
+<summary><b>Les commandes et les champs d'une fiche</b></summary>
+
+#### Commandes
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `contexte` | le résumé donné à l'IA |
+| `fiches`, `fiche <id>` | la liste des fiches, ou une seule |
+| `modele` | affiche une fiche vide à recopier |
+| `ecrire-fiche <id> --fichier f.md` | crée ou remplace une fiche |
+| `chercher <mots>` | cherche dans les fiches et le journal |
+| `lire <id>` | affiche une note du journal en entier |
+| `note "titre" --fiches a,b --auteur "..." --retour "..." --fichier f.md` | ajoute une note |
+| `taches`, `tache "titre" --qui ia` | la liste des tâches, ou une nouvelle tâche pour une IA (`ia`) ou pour vous (`moi`) |
+| `etat <numéro> <état>` | change une tâche : `afaire`, `encours`, `attente`, `fait` |
+| `voir` | liste ou lance les lectures autorisées |
+| `web`, `mot-de-passe` | ouvre la page web, change son mot de passe |
+| `langue fr` | langue utilisée pour l'IA et le terminal |
+| `mcp` | serveur MCP, lancé par une IA |
+
+La liste complète avec ses options : `infracarnet --help`.
+
+#### Champs d'une fiche
+
+Seul `nom` est obligatoire.
+
+| Champ | Contenu |
+|---|---|
+| `nom`, `zone`, `resume` | nom, groupe dans la page, résumé en une phrase |
+| `ip`, `acces`, `ssh` | adresse, façon d'y accéder, accès SSH |
+| `parent` | identifiant de la fiche qui l'héberge |
+| `services`, `liens` | services séparés par des virgules, liens comme `mon-serveur > sauvegardes` |
+| `sauvegarde` | où vont ses sauvegardes |
+| `arret` | à remplir seulement si c'est éteint exprès |
+| `icone`, `ordre` | [icône](docs/donnees.md#icônes), et un nombre pour trier les fiches |
+
+Les noms anglais des commandes et des champs marchent toujours aussi.
+
+</details>
 
 ## Sur téléphone, en clair ou en sombre
 
