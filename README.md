@@ -5,6 +5,8 @@
 
 **[Read this in English](README.en.md)**
 
+[Page du projet](https://mayoraz-net.ch/autres-projets/infracarnet/) · [Démo en ligne, données inventées](https://mayoraz-net.ch/demos/infracarnet/)
+
 [![Tests](https://github.com/Tom1419-git/infracarnet/actions/workflows/ci.yml/badge.svg)](https://github.com/Tom1419-git/infracarnet/actions/workflows/ci.yml)
 [![Licence MIT](https://img.shields.io/badge/Licence-MIT-2456c7)](LICENSE)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2456c7)](#à-la-main-avec-docker)
