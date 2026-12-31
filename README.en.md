@@ -248,7 +248,8 @@ Restore, go back to the previous version, every setting and the same without Doc
 - Two languages: English and French. Your sheets and notes are not translated, and the file names of the notebook and the MCP tool names stay in French.
 - No native Windows: use Docker or WSL.
 - **Tried with Claude Code 2.1.358:** connecting to the MCP server, in both modes, with a simulated model.
-- **Not tried yet:** the hook in a real Claude Code session (its command is tested), and the install text above with an assistant.
+- **Tried in a real Claude Code session** (version not recorded), with a made-up notebook: the hook loads the summary at start, then the AI read a sheet, added a note and created a task with the `infracarnet` command.
+- **Not tried yet:** the hook with Docker, and the install text above with an assistant.
 
 ## Develop
 

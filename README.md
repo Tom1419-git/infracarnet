@@ -251,7 +251,8 @@ Restaurer, revenir à la version d'avant, tous les réglages et l'équivalent sa
 - Deux langues : français et anglais. Vos fiches et vos notes ne sont pas traduites, et les noms des fichiers du carnet et des outils MCP restent en français.
 - Pas de Windows en direct : utilisez Docker ou WSL.
 - **Essayé avec Claude Code 2.1.358 :** la connexion au serveur MCP, dans les deux modes, avec un modèle simulé.
-- **Pas encore essayé :** le hook dans une vraie session Claude Code (sa commande est testée), et le texte d'installation ci-dessus avec un assistant.
+- **Essayé dans une vraie session Claude Code** (version non relevée), avec un carnet inventé : le hook charge le résumé au démarrage, puis l'IA a lu une fiche, ajouté une note et créé une tâche avec la commande `infracarnet`.
+- **Pas encore essayé :** le hook avec Docker, et le texte d'installation ci-dessus avec un assistant.
 
 ## Développer
 

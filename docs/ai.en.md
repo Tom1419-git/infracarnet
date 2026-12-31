@@ -10,13 +10,13 @@ A hook loads the summary by itself at the start of every session.
 2. Copy [`integrations/claude-code/CLAUDE.en.md`](../integrations/claude-code/CLAUDE.en.md) to the same working folder, under the name `CLAUDE.md`, and adapt it.
 3. Open a new session and ask: "What do you know about my infrastructure?"
 
-Not tried yet: the hook's command is tested and gives the right text, but the hook has not been tried in a real Claude Code session. If the AI knows nothing at step 3, first check that no enforced setting (`allowManagedHooksOnly`, on a machine managed by an organisation) blocks hooks; otherwise, please open an issue on GitHub.
+Tried in a real Claude Code session, with a made-up notebook: right at the start, without running any command, the AI named the machines, the services, the deliberate stops, the open tasks and the latest work, and said this came from the hook. The Claude Code version was not recorded. If the AI knows nothing at step 3, first check that no enforced setting (`allowManagedHooksOnly`, on a machine managed by an organisation) blocks hooks; otherwise, please open an issue on GitHub.
 
 Claude Code only passes on the first 10,000 characters of a hook. Beyond 9,500, the summary shortens itself and says so: first without the machines' descriptions, then without task details, then with shorter lists.
 
-The permissions in the example let the AI read the notebook and add notes without asking. Changing a sheet or a task always needs your approval.
+The permissions in the example let the AI read the notebook and add notes without asking. They do not allow changes to a sheet or a task in advance: your permission mode and your other settings then decide whether you are asked to approve. Some modes do not ask.
 
-With Docker, replace the hook's command with this one, using the right path:
+With Docker, replace the hook's command with this one, using the right path (this variant has not been tried in Claude Code yet):
 
 ```
 docker compose -f /path/to/infracarnet/compose.yaml exec -T infracarnet infracarnet context
