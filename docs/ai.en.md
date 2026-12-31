@@ -10,7 +10,9 @@ A hook loads the summary by itself at the start of every session.
 2. Copy [`integrations/claude-code/CLAUDE.en.md`](../integrations/claude-code/CLAUDE.en.md) to the same working folder, under the name `CLAUDE.md`, and adapt it.
 3. Open a new session and ask: "What do you know about my infrastructure?"
 
-Not tried yet: the hook's command is tested and gives the right text, but the hook has not been tried in a real Claude Code session. If the AI knows nothing at step 3, please open an issue on GitHub.
+Not tried yet: the hook's command is tested and gives the right text, but the hook has not been tried in a real Claude Code session. If the AI knows nothing at step 3, first check that no enforced setting (`allowManagedHooksOnly`, on a machine managed by an organisation) blocks hooks; otherwise, please open an issue on GitHub.
+
+Claude Code only passes on the first 10,000 characters of a hook. Beyond 9,500, the summary shortens itself and says so: first without the machines' descriptions, then without task details, then with shorter lists.
 
 The permissions in the example let the AI read the notebook and add notes without asking. Changing a sheet or a task always needs your approval.
 
@@ -19,6 +21,8 @@ With Docker, replace the hook's command with this one, using the right path:
 ```
 docker compose -f /path/to/infracarnet/compose.yaml exec -T infracarnet infracarnet context
 ```
+
+The example's permissions and the commands in `CLAUDE.md` start with `infracarnet`: with Docker, adapt them the same way.
 
 ## Other AIs, through MCP
 
@@ -31,6 +35,8 @@ Infracarnet is also an MCP server, the protocol many assistants understand. Most
   }
 }
 ```
+
+With Claude Code, from the folder you work in: `claude mcp add infracarnet -- infracarnet mcp`, then `claude mcp list` to check the connection.
 
 For an AI that must read without writing anything: `"args": ["mcp", "--read-only"]`.
 

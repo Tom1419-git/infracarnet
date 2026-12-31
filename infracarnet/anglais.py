@@ -182,6 +182,8 @@ Fill in `stopped` only if it is off on purpose: "yes, since March 3".
     " ARRÊT VOLONTAIRE, ne pas redémarrer.": " STOPPED ON PURPOSE, do not restart.",
     "Aucune fiche.": "No sheets.",
     "## Tâches ouvertes": "## Open tasks",
+    "- et {n} de plus : `{suite}`": "- and {n} more: `{suite}`",
+    "Résumé raccourci pour tenir en entier. Détail : `infracarnet fiche <id>` et `infracarnet taches`.": "Summary shortened to fit in full. Details: `infracarnet sheet <id>` and `infracarnet tasks`.",
     "Suite : `infracarnet fiche <id>`, `infracarnet chercher <mots>`, `infracarnet lire <id>`. À la fin du travail : `infracarnet note`.": "More: `infracarnet sheet <id>`, `infracarnet search <words>`, `infracarnet read <id>`. When the work is done: `infracarnet note`.",
 
     # ----------------------------------------------------------- lectures

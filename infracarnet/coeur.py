@@ -28,6 +28,8 @@ from .langue import LANGUES, N, T, langue, lire, parler
 from .masque import masquer
 
 ID = re.compile(r"[a-z0-9][a-z0-9-]{0,90}")
+# Claude Code ne transmet que les 10 000 premiers caractères d'un hook : au-delà, l'IA ne reçoit qu'un aperçu.
+LIMITE_CONTEXTE = 9500
 EXEMPLES = {"fr": Path(__file__).parent / "exemple", "en": Path(__file__).parent / "exemple_en"}
 CHAMPS = (("ip", N("Adresse")), ("acces", N("Accès")), ("ssh", N("SSH")), ("parent", N("Tourne sur")),
           ("sauvegarde", N("Sauvegarde")), ("arret", N("Arrêt volontaire")))
@@ -68,6 +70,19 @@ def une_ligne(s, n=400):
 
 def liste(s):
     return [x.strip() for x in (s if isinstance(s, list) else str(s or "").split(",")) if str(x).strip()]
+
+
+def borner(lignes, place, suite):
+    """Garde les premières lignes qui tiennent dans `place` caractères et dit combien manquent, et où les lire."""
+    if sum(len(x) + 1 for x in lignes) <= place:
+        return lignes
+    garde, pris = [], 0
+    for x in lignes:
+        pris += len(x) + 1
+        if pris > place - 80:
+            break
+        garde.append(x)
+    return garde + [T("- et {n} de plus : `{suite}`", n=len(lignes) - len(garde), suite=suite)]
 
 
 def decouper(t):
@@ -430,10 +445,41 @@ class Carnet:
         return masquer("\n".join(t))
 
     def txt_contexte(self):
+        """Le résumé donné à l'IA. S'il dépasse la limite, il se raccourcit par étapes ; les arrêts volontaires passent en premier."""
         r = self.dir / "regles.md"
-        out = [T("# Contexte : {titre}", titre=self.config()["titre"]), r.read_text(encoding="utf-8").strip() if r.exists() else "", "", T("## Machines et services")]
-        out += [f"- {f['id']}{T(' : ')}{f['nom']}{', ' + f['ip'] if f.get('ip') else ''}. {f.get('resume', '')}".rstrip()
-                + (T(" ARRÊT VOLONTAIRE, ne pas redémarrer.") if f.get("arret") else "") for f in self.fiches()] or [T("Aucune fiche.")]
-        out += ["", T("## Tâches ouvertes"), self.txt_taches(self.taches(True)), "", T("## Derniers travaux"), self.txt_entrees(self.journal(n=8)["entrees"]),
-                "", T("Suite : `infracarnet fiche <id>`, `infracarnet chercher <mots>`, `infracarnet lire <id>`. À la fin du travail : `infracarnet note`.")]
-        return masquer("\n".join(out))
+        tete = [T("# Contexte : {titre}", titre=self.config()["titre"]), r.read_text(encoding="utf-8").strip() if r.exists() else ""]
+        fiches, ouvertes = self.fiches(), self.taches(True)
+        fin = ["", T("## Derniers travaux"), self.txt_entrees(self.journal(n=8)["entrees"]),
+               "", T("Suite : `infracarnet fiche <id>`, `infracarnet chercher <mots>`, `infracarnet lire <id>`. À la fin du travail : `infracarnet note`.")]
+
+        def machine(f, avec_resume):
+            return (f"- {f['id']}{T(' : ')}{f['nom']}{', ' + f['ip'] if f.get('ip') else ''}." + (f" {f.get('resume', '')}" if avec_resume else "")).rstrip() \
+                + (T(" ARRÊT VOLONTAIRE, ne pas redémarrer.") if f.get("arret") else "")
+
+        def texte(machines, taches):
+            return masquer("\n".join(tete + ["", T("## Machines et services")] + (machines or [T("Aucune fiche.")])
+                                     + ["", T("## Tâches ouvertes")] + taches + fin))
+
+        court = T("Résumé raccourci pour tenir en entier. Détail : `infracarnet fiche <id>` et `infracarnet taches`.")
+        taches = [self.txt_taches(ouvertes)]
+        out = texte([machine(f, True) for f in fiches], taches)
+        if len(out) <= LIMITE_CONTEXTE:
+            return out
+        tete.append(court)
+        machines = [machine(f, False) for f in sorted(fiches, key=lambda f: not f.get("arret"))]
+        for sans_detail in (False, True):
+            if sans_detail:
+                taches = [self.txt_taches([{**t, "note": ""} for t in ouvertes])]
+            out = texte(machines, taches)
+            if len(out) <= LIMITE_CONTEXTE:
+                return out
+        # Toujours trop long : les tâches prennent au plus la moitié de la place libre, les machines le reste.
+        place = max(0, LIMITE_CONTEXTE - len(texte([""], [""])))
+        urgentes = sorted(ouvertes, key=lambda t: t.get("prio") != "haute")
+        taches = borner(self.txt_taches([{**t, "note": ""} for t in urgentes]).split("\n"), place // 2, "infracarnet taches")
+        machines = borner(machines, place - len("\n".join(taches)), "infracarnet fiches")
+        out = texte(machines, taches)
+        if len(out) <= LIMITE_CONTEXTE:
+            return out
+        # Ne reste que des règles ou des titres très longs : on coupe, en le disant au début.
+        return (court + "\n" + out)[:LIMITE_CONTEXTE]

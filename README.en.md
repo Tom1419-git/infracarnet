@@ -247,6 +247,7 @@ Restore, go back to the previous version, every setting and the same without Doc
 - One person, one password: no multiple accounts, no built-in single sign-on.
 - Two languages: English and French. Your sheets and notes are not translated, and the file names of the notebook and the MCP tool names stay in French.
 - No native Windows: use Docker or WSL.
+- **Tried with Claude Code 2.1.358:** connecting to the MCP server, in both modes, with a simulated model.
 - **Not tried yet:** the hook in a real Claude Code session (its command is tested), and the install text above with an assistant.
 
 ## Develop

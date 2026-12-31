@@ -250,6 +250,7 @@ Restaurer, revenir à la version d'avant, tous les réglages et l'équivalent sa
 - Une seule personne, un seul mot de passe : pas de comptes multiples, pas de connexion unique intégrée.
 - Deux langues : français et anglais. Vos fiches et vos notes ne sont pas traduites, et les noms des fichiers du carnet et des outils MCP restent en français.
 - Pas de Windows en direct : utilisez Docker ou WSL.
+- **Essayé avec Claude Code 2.1.358 :** la connexion au serveur MCP, dans les deux modes, avec un modèle simulé.
 - **Pas encore essayé :** le hook dans une vraie session Claude Code (sa commande est testée), et le texte d'installation ci-dessus avec un assistant.
 
 ## Développer

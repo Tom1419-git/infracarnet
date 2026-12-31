@@ -10,7 +10,9 @@ Le résumé se charge tout seul au début de chaque session grâce à un hook.
 2. Copiez [`integrations/claude-code/CLAUDE.md`](../integrations/claude-code/CLAUDE.md) dans le même dossier de travail, sous le nom `CLAUDE.md`, et adaptez-le.
 3. Ouvrez une nouvelle session et demandez : « Que sais-tu de mon infra ? »
 
-Pas encore essayé : la commande du hook est testée et donne le bon texte, mais le hook n'a pas été essayé dans une vraie session Claude Code. Si l'IA ne sait rien à l'étape 3, ouvrez un ticket sur GitHub.
+Pas encore essayé : la commande du hook est testée et donne le bon texte, mais le hook n'a pas été essayé dans une vraie session Claude Code. Si l'IA ne sait rien à l'étape 3, vérifiez d'abord qu'aucun réglage imposé (`allowManagedHooksOnly`, sur une machine gérée par une organisation) ne bloque les hooks ; sinon, ouvrez un ticket sur GitHub.
+
+Claude Code ne transmet que les 10 000 premiers caractères d'un hook. Au-delà de 9 500, le résumé se raccourcit tout seul et le dit : d'abord sans les descriptions des machines, puis sans le détail des tâches, puis avec des listes écourtées.
 
 Les permissions de l'exemple laissent l'IA lire le carnet et ajouter des notes sans demander. Modifier une fiche ou une tâche demande toujours votre accord.
 
@@ -19,6 +21,8 @@ Avec Docker, remplacez la commande du hook par celle-ci, avec le bon chemin :
 ```
 docker compose -f /chemin/vers/infracarnet/compose.yaml exec -T infracarnet infracarnet contexte
 ```
+
+Les permissions de l'exemple et les commandes de `CLAUDE.md` commencent par `infracarnet` : avec Docker, adaptez-les de la même façon.
 
 ## Les autres IA, par MCP
 
@@ -31,6 +35,8 @@ Infracarnet est aussi un serveur MCP, le protocole que comprennent beaucoup d'as
   }
 }
 ```
+
+Avec Claude Code, depuis le dossier où vous travaillez : `claude mcp add infracarnet -- infracarnet mcp`, puis `claude mcp list` pour vérifier la connexion.
 
 Pour une IA qui doit lire sans rien écrire : `"args": ["mcp", "--lecture-seule"]`.
 

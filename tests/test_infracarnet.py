@@ -133,6 +133,45 @@ class Coeur(Base):
             self.assertNotIn(s, tout)
 
 
+class GrandCarnet(Base):
+    """Un hook de Claude Code ne transmet que 10 000 caractères."""
+
+    def remplir(self, n):
+        for i in range(n):
+            arret = "arret: oui\n" if i == n - 1 else ""
+            self.c.ecrire_fiche(f"machine-{i:03d}", f"---\nnom: Machine {i}\nip: 192.0.2.1\nresume: {'mot ' * 25}\n{arret}---\n")
+        for i in range(30):
+            self.c.tache(titre=f"Tâche {i}", note="détail " * 30)
+        self.c.tache(titre="Celle qui presse", prio="haute")
+        self.c.noter("Dernier travail", "Fait.")
+
+    def test_un_petit_carnet_reste_entier(self):
+        self.remplir(3)
+        self.c.ecrire_fiche("machine-000", "---\nnom: Machine 0\nresume: Résumé gardé.\n---\n")
+        for i in range(30):
+            self.c.tache(i + 1, etat="fait")
+        t = self.c.txt_contexte()
+        self.assertIn("Résumé gardé.", t)
+        self.assertNotIn("raccourci", t)
+
+    def test_un_grand_carnet_tient_dans_la_limite(self):
+        for n in (60, 300):
+            with self.subTest(n=n):
+                self.setUp()
+                self.remplir(n)
+                t = self.c.txt_contexte()
+                self.assertLessEqual(len(t), coeur.LIMITE_CONTEXTE)
+                for x in ("raccourci", "## Règles", f"machine-{n - 1:03d}", "ARRÊT VOLONTAIRE", "Celle qui presse", "Dernier travail", "infracarnet note"):
+                    self.assertIn(x, t)
+        self.assertIn("de plus : `infracarnet fiches`", t)
+
+    def test_des_regles_enormes(self):
+        (self.d / "regles.md").write_text("règle " * 5000, encoding="utf-8")
+        t = self.c.txt_contexte()
+        self.assertEqual(len(t), coeur.LIMITE_CONTEXTE)
+        self.assertTrue(t.startswith("Résumé raccourci"))
+
+
 class Langues(Base):
     def test_tout_est_traduit(self):
         """Chaque texte marqué a sa traduction, avec les mêmes {trous}, et aucune traduction ne traîne."""
