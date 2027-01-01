@@ -13,7 +13,7 @@
 
 Une IA qui vous aide sur votre serveur repart de zéro à chaque session : elle redemande tout, ou invente une adresse. **Infracarnet est le carnet qu'elle lit en arrivant et remplit en partant.** Vous lisez la même chose dans une page web, faite pour toute personne qui a un serveur à la maison ou en location.
 
-Tout reste chez vous, dans de simples fichiers texte. Aucune base de données, aucun compte, aucun envoi vers Internet.
+C'est un outil libre pour **documenter son homelab ou ses serveurs**, avec ou sans IA. Tout reste chez vous, dans de simples fichiers texte. Aucune base de données, aucun compte, aucun envoi vers Internet.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/apercu-sombre.png">
@@ -235,6 +235,16 @@ Restaurer, revenir à la version d'avant, tous les réglages et l'équivalent sa
 | Le code du premier démarrage est refusé | Il change à chaque démarrage : prenez le dernier affiché par `docker compose logs`. |
 | Mot de passe oublié | Choisissez-en un nouveau avec la commande `mot-de-passe` ci-dessus. |
 | La connexion ne tient pas | `INFRACARNET_HTTPS=oui` demande une vraie adresse en `https`. Sans proxy HTTPS, laissez `non`. |
+
+## Et par rapport à d'autres ?
+
+| Si vous avez | Ce que ça change |
+|---|---|
+| Un fichier `CLAUDE.md` ou équivalent | Pour une ou deux machines, il suffit. Infracarnet ajoute des fiches, un journal avec retour en arrière, des tâches et une page à lire vous-même. |
+| Un wiki (BookStack, Wiki.js) | Mieux pour de longs textes à plusieurs. Infracarnet vise des notes courtes qu'une IA peut lire et écrire. |
+| [Homelable](https://github.com/Pouzor/homelable) | Il dessine, scanne et surveille le réseau, et a aussi un serveur MCP. Infracarnet ne surveille rien : il garde ce qui a été fait et ce qui reste à faire. |
+
+<sub>D'après leur documentation publique, relue en janvier 2027.</sub>
 
 ## Sécurité
 

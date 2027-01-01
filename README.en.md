@@ -13,7 +13,7 @@
 
 An AI that helps you with your server starts from scratch at every session: it asks everything again, or makes up an address. **Infracarnet is the notebook it reads when it arrives and fills in when it leaves.** You read the same thing in a web page, made for anyone with a server at home or rented.
 
-Everything stays with you, in plain text files. No database, no account, nothing sent to the Internet.
+It is a free **homelab documentation tool**, with or without AI. Everything stays with you, in plain text files. No database, no account, nothing sent to the Internet.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/preview-dark.png">
@@ -232,6 +232,16 @@ Restore, go back to the previous version, every setting and the same without Doc
 | The first-start code is refused | It changes at every start: take the last one shown by `docker compose logs`. |
 | Password forgotten | Choose a new one with the `password` command above. |
 | You are signed out right away | `INFRACARNET_HTTPS=yes` needs a real `https` address. Without an HTTPS proxy, leave `no`. |
+
+## How does it compare?
+
+| If you have | What changes |
+|---|---|
+| A `CLAUDE.md` file or similar | For one or two machines it is enough. Infracarnet adds sheets, a journal with how to undo, tasks and a page you can read yourself. |
+| A wiki (BookStack, Wiki.js) | Better for long texts written together. Infracarnet aims at short notes an AI can read and write. |
+| [Homelable](https://github.com/Pouzor/homelable) | It draws, scans and monitors your network, and also has an MCP server. Infracarnet monitors nothing: it keeps what was done and what is left to do. |
+
+<sub>Based on their public documentation, checked in January 2027.</sub>
 
 ## Security
 
